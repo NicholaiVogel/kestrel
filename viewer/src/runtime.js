@@ -11,6 +11,7 @@ let plant,
   clip,
   infer,
   weights,
+  clipStart = 0,
   epoch = 0,
   sequence = 0;
 const cache = new Map();
@@ -26,6 +27,7 @@ let running = false,
 const send = (type, payload = {}) => postMessage({ type, epoch, ...payload });
 function frame() {
   const data = plant.frame();
+  data.referenceTick = (plant.tick - clipStart) % (clip.length / 197);
   send("frame", { data, backend, info: backendInfo });
 }
 async function binary(url) {
@@ -45,6 +47,7 @@ function stop() {
 function reset() {
   stop();
   plant.reset();
+  clipStart = 0;
   mem.fill(0);
   frame();
 }
@@ -60,7 +63,7 @@ async function pump() {
   busy = true;
   const s = sequence;
   try {
-    const obs = plant.observation(clip);
+    const obs = plant.observation(clip, clipStart);
     let action;
     if (backend !== "CPU") {
       try {
@@ -80,8 +83,7 @@ async function pump() {
     mem.set(action.subarray(20));
     plant.advance(action, settings);
     frame();
-    if (stepOnce || plant.fallen || plant.tick * 197 >= clip.length)
-      running = false;
+    if (stepOnce) running = false;
     due = Math.max(performance.now(), due + 20 / speed);
   } catch (err) {
     running = false;
@@ -116,6 +118,9 @@ async function configure(config) {
   if (ticket !== epoch) return;
   const c = meta.clips.find((r) => r.id === config.clip);
   if (motion.length !== 197 * c.ticks) throw Error("Motion size mismatch");
+  // Keep the physical world intact. Only a different actor needs fresh memory.
+  if (weights !== params) mem.fill(0);
+  if (clip !== motion) clipStart = plant.tick;
   weights = params;
   clip = motion;
   infer = cpuActor(meta, weights);
@@ -131,8 +136,7 @@ async function configure(config) {
       gpu = candidate;
       gpu.load(weights);
       const zero = new Float32Array(64);
-      plant.reset();
-      const x = plant.observation(clip);
+      const x = plant.observation(clip, clipStart);
       const a = await gpu.run(x, zero);
       if (ticket !== epoch) return;
       const b = infer(x, zero);
@@ -150,7 +154,7 @@ async function configure(config) {
   if (ticket !== epoch) return;
   settings = config.settings;
   speed = config.speed;
-  reset();
+  frame();
   send("ready", { backend, info: backendInfo });
 }
 let queue = Promise.resolve();

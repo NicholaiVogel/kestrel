@@ -1,6 +1,8 @@
 # [Kestrel Live Lab](https://kestrel-lab.pages.dev/)
 
-Drag to orbit, scroll to zoom, or choose Push or Ball and click a body part. Press `Space` to pause, `.` to advance 20 ms, `R` to reset, `F` to recenter and `B` to throw a ball at the torso.
+The lab opens at rest. Press `Space` to start, pause or resume. `S` stops in place. `.` advances 20 ms. Only `R` (Reset) returns the robot to the starting pose and clears elapsed time. Your environment settings stay in effect.
+
+Drag to orbit, scroll to zoom, or use `F` to recenter. Choose Push or Ball and click a body part. `B` throws a ball at the torso. A disturbance applied while stopped or paused takes effect on the next step, without starting the clock.
 
 A live, client-side experiment. The browser loads Kestrel's model, not a video or a stream of prerecorded poses. A dedicated browser worker runs MuJoCo in WebAssembly. A WebGPU compute shader runs the three attention passes, recurrent cell and motor readout. A JavaScript CPU implementation takes over if GPU inference is unavailable or fails its numerical check. Three.js draws the body transforms using geometry from the Blender scene.
 
@@ -12,15 +14,19 @@ npm run dev
 
 Open `http://127.0.0.1:4141`. Use `npm test` for the inference vectors and closed-loop checks. `npm run build` emits a static `dist/` suitable for Pages. Serve over HTTPS or loopback for WebGPU. No backend, sign-in, GPU server or telemetry service is required.
 
-The ten checkpoints span 25M to 250M steps. The motion picker includes 32 practiced requests and eight labeled **Unseen** clips from held-out subjects. Each request uses up to the first 4.02 seconds. `node tests/sweep.mjs` runs all checkpoint and motion pairs in Node with the CPU actor.
+The ten checkpoints span 25M to 250M steps. The motion picker includes 32 practiced requests and eight labeled **Unseen** clips from held-out subjects. The clock shows elapsed simulation time. The thin bar below it shows progress through the selected reference. At the end of that recording, only the reference repeats. Physics, sensors, actuator heat and recurrent memory keep evolving, even after a fall. Repeating the input does not guarantee a seamless gait or teach the network to stand back up.
+
+Switching clips starts the new reference at its first frame. Switching checkpoints gives the new network fresh recurrent memory. Neither changes the physical pose or rewinds time. Pause before switching for a precise handoff, or reset explicitly for a fresh comparison.
+
+`node tests/sweep.mjs` is a separate finite benchmark that scores each pair up to the first fall or end of the reference. With Python Playwright and Chrome installed, run `python tests/continuous.py` against the running dev server to test continuous operation.
 
 ## Try this
 
-1. Run the slow walk with Sense250. Switch to 25M, then 225M, without changing the floor.
+1. Start the slow walk with Sense250. For a comparison, reset and try 25M, then 225M on the same floor.
 2. Watch the left and right foot loads. Slow to quarter speed before pushing the torso or launching a ball. The model may fall very quickly.
-3. Change friction while a foot is in the air, or change gravity halfway through the trial. Reset to rerun with the current conditions.
+3. Change friction while a foot is in the air, or change gravity after a fall and watch how the controller responds.
 
-Gravity is in m/s². Wind is a constant lateral force in newtons at the root, not a fluid simulation. The flat surface presets change the friction coefficient and appearance, not floor compliance. A shove applies the selected impulse over 60 ms. A ball is a 32 g sphere of radius 24 mm with the selected initial momentum; contact determines how much transfers to the robot. The collision model is simpler than the visible mesh. The side push acts on the torso. The loop restarts from rest on completion or fall. It does not synthesize continuous walking or steering.
+Gravity is in m/s². Wind is a constant lateral force in newtons at the root, not a fluid simulation. The flat surface presets change the friction coefficient and appearance, not floor compliance. A shove applies the selected impulse over 60 ms. A ball is a 32 g sphere of radius 24 mm with the selected initial momentum; contact determines how much transfers to the robot. The collision model is simpler than the visible mesh. The side push acts on the torso.
 
 Each 50 Hz decision reads fresh feedback from the previous 20 integration steps. The robot uses modeled IMU latency, sole cells, servo limits and torque-speed behavior. Different math kernels can produce different trajectories. The trajectories aren't hardware predictions.
 

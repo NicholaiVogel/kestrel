@@ -46,6 +46,32 @@ test("closed loop 250M, 225M and 25M", () => {
     }
   }
 });
+test("only the reference wraps, including phase; physical feedback stays live", () => {
+  w.reset();
+  const first = w.observation(clip);
+  const infer = actor(25);
+  let h = new Float32Array(64),
+    sawFall = false;
+  const length = clip.length / 197;
+  for (let i = 0; i < length * 2; i++) {
+    const a = infer(w.observation(clip), h);
+    h = a.slice(20);
+    w.advance(a, settings);
+    sawFall ||= w.fallen;
+    if (w.tick % length === 0) {
+      const x = w.observation(clip);
+      assert.ok(
+        x.slice(0, 184).every((v, j) => v === first[j]),
+        "motion input should wrap",
+      );
+      assert.deepEqual(x.slice(282), first.slice(282));
+      assert.notDeepEqual(x.slice(184, 282), first.slice(184, 282));
+    }
+  }
+  assert.ok(sawFall);
+  assert.equal(w.tick, length * 2);
+  assert.equal(w.w.data.time.toFixed(2), (length * 0.04).toFixed(2));
+});
 test("external forces and settings change the trajectory", () => {
   const a = roll(250);
   for (const p of [{ wind: 0.5 }, { gravity: 3.72 }, { friction: 0.03 }]) {
@@ -70,6 +96,16 @@ test("feedback uses the original four-corner sole ordering", () => {
   const pressure = w.observation(clip).slice(273, 281);
   const ref = [0.34674075, 1.1066321, 0, 0, 0.44021982, 0, 0.625644, 0];
   for (let i = 0; i < 8; i++) assert.ok(Math.abs(pressure[i] - ref[i]) < 0.001);
+});
+test("longer references play in full before wrapping", () => {
+  const bank = JSON.parse(read("../training/qa/walk32.json"));
+  for (const row of bank.clips) {
+    assert.equal(
+      meta.clips.find((c) => c.id === row.clip).ticks,
+      row.frames - 1,
+      row.clip,
+    );
+  }
 });
 test("all public weights and requests are complete", () => {
   assert.equal(meta.checkpoints.length, 10);

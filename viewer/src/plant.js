@@ -132,9 +132,10 @@ export class Plant {
         remaining: 3,
       });
   }
-  observation(clip) {
+  observation(clip, startTick = 0) {
+    // The reference is periodic. Never rewind the solver, sensors or recurrent state.
     const s = new Float32Array(295),
-      k = this.tick * 197;
+      k = ((this.tick - startTick) % (clip.length / 197)) * 197;
     s.set(clip.subarray(k, k + 184));
     s.set(clip.subarray(k + 184, k + 197), 282);
     const { qpos, qvel } = this.w;

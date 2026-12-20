@@ -264,7 +264,7 @@ export async function scene(canvas, base, meta, interact, hover) {
     origin = new T.Vector3(),
     anchor = new T.Vector3(),
     target = new T.Vector3(),
-    root = new T.Vector3(),
+    root = new T.Vector3(0, 0, 0.16),
     fx = new T.ArrowHelper(
       new T.Vector3(0, 0, 1),
       new T.Vector3(),
@@ -291,7 +291,10 @@ export async function scene(canvas, base, meta, interact, hover) {
     renderer.setSize(width, height, false);
     const ratio = framing(width / height) / framing(camera.aspect);
     if (ratio !== 1) {
-      camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
+      camera.position
+        .sub(controls.target)
+        .multiplyScalar(ratio)
+        .add(controls.target);
       controls.update();
     }
     camera.aspect = width / height;
@@ -304,7 +307,6 @@ export async function scene(canvas, base, meta, interact, hover) {
     anchor.copy(root);
     target.copy(root);
     controls.target.copy(root);
-    controls.target.z = 0.16;
     camera.position
       .copy(controls.target)
       .add(
@@ -357,7 +359,15 @@ export async function scene(canvas, base, meta, interact, hover) {
         "ZYX",
       ).z;
     }
-    root.set(xyz[3], xyz[4], 0);
+    // Track large height changes without making the camera bob with each step.
+    const height = xyz[5];
+    root.set(
+      xyz[3],
+      xyz[4],
+      Math.max(0.08, Math.min(0.16, height)) + Math.max(0, height - 0.21),
+    );
+    // The physics floor is infinite. Shift by whole texture repeats to keep the grid fixed.
+    ground.position.set(Math.round(root.x), Math.round(root.y), 0);
     if (follow) {
       if (!f.tick) {
         delta.subVectors(root, anchor);

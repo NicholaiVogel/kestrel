@@ -24,7 +24,8 @@ const TOOLS = [
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
 const KEYS = [
-  ['Space', 'Run, pause or replay'],
+  ['Space', 'Start, pause or resume'],
+  ['S', 'Stop in place'],
   ['R', 'Reset to rest'],
   ['.', 'Step one tick'],
   ['B', 'Throw a ball'],
@@ -36,7 +37,7 @@ const KEYS = [
 const I = {
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
   pause: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
-  replay: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor" stroke="none"/>',
   step: '<path d="M5 5v14l9-7z" fill="currentColor" stroke="none"/><path d="M18 5v14"/>',
   reset: '<path d="M19 5v14l-9-7z" fill="currentColor" stroke="none"/><path d="M6 5v14"/>',
   orbit: '<ellipse cx="12" cy="12" rx="9.5" ry="4"/><path d="M12 2.5v3M12 18.5v3"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M18.5 6.2l2.6.9-.8 2.6"/>',
@@ -45,7 +46,7 @@ const I = {
   hit: '<path d="M3 12h8.5"/><path d="M8.5 8.5L12 12l-3.5 3.5"/><rect x="14.5" y="4" width="6" height="16" rx="1.5"/>',
   view: '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="12" r="2.5"/>',
   follow: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>',
-  loop: '<path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/>',
+
   keys: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M7 14h10"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
@@ -182,18 +183,18 @@ function template() {
 
     <div class="notice" data-o="notice" hidden></div>
 
-    <div class="transport glass" role="group" aria-label="Trial">
+    <div class="transport glass" role="group" aria-label="Simulation">
       <button type="button" class="tbtn" data-act="reset" data-gate aria-label="Reset to rest" data-tip="Reset  R">${icon('reset')}</button>
-      <button type="button" class="tbtn play" data-act="play" data-gate data-o="play" aria-label="Run" data-tip="Run  Space">${icon('play', 'ic-play')}${icon('pause', 'ic-pause')}${icon('replay', 'ic-replay')}</button>
+      <button type="button" class="tbtn play" data-act="play" data-gate data-o="play" aria-label="Run" data-tip="Run  Space">${icon('play', 'ic-play')}${icon('pause', 'ic-pause')}</button>
       <button type="button" class="tbtn" data-act="step" data-gate aria-label="Step one tick" data-tip="Step  .">${icon('step')}</button>
       <div class="clock">
-        <div class="clock-read"><span data-o="time">0.00</span><span class="clock-sep">/</span><span data-o="duration">0.00</span><span class="clock-unit">s</span></div>
-        <div class="progress" role="progressbar" aria-label="Trial time" aria-valuemin="0" data-o="progress"><span data-o="progress-fill"></span></div>
+        <div class="clock-read" role="timer" aria-label="Elapsed simulation time"><span data-o="time">0.00</span><span class="clock-unit">s</span></div>
+        <div class="progress" role="progressbar" aria-label="Repeating reference motion" title="Reference phase (repeats without resetting physics)" aria-valuemin="0" data-o="progress"><span data-o="progress-fill"></span></div>
       </div>
       <div class="seg" role="radiogroup" aria-label="Playback speed" data-o="speed">
         ${SPEEDS.map((s) => `<button type="button" role="radio" class="sbtn" data-v="${s}" aria-checked="false" aria-label="${s} times speed">${speedLabel(s)}</button>`).join('')}
       </div>
-      <button type="button" class="tbtn tog" data-toggle="loop" aria-pressed="false" aria-label="Loop trial. Restarts from a fresh reset when the trial ends" data-tip="Loop: restart from a fresh reset" data-tip-pos="above-end">${icon('loop')}</button>
+      <button type="button" class="tbtn" data-act="stop" aria-label="Stop in place" data-tip="Stop in place  S" data-tip-pos="above-end">${icon('stop')}</button>
     </div>
   </main>
 
@@ -214,7 +215,7 @@ function template() {
           <div class="loadbar" aria-hidden="true"><span class="lb-l" data-o="lb-l"></span><span class="lb-r" data-o="lb-r"></span><span class="lb-mid"></span></div>
         </div>
         <div class="trace-wrap">
-          <canvas class="trace" data-o="trace" role="img" aria-label="Roll and foot contact over the current trial"></canvas>
+          <canvas class="trace" data-o="trace" role="img" aria-label="Roll and foot contact over the last ten seconds"></canvas>
           <div class="trace-legend" aria-hidden="true"><span class="lg-tilt">Roll</span><span class="lg-l">L foot</span><span class="lg-r">R foot</span></div>
         </div>
         <dl class="readouts">
@@ -500,8 +501,9 @@ export function createUI(onAction = () => {}) {
     const rowH = 5;
     const gap = 3;
     const plotH = h - (rowH * 2 + gap * 3);
-    const dur = Math.max(finite(state.duration), samples.length ? samples[samples.length - 1].t : 0, 0.001);
-    const x = (t) => (t / dur) * (w - 1) + 0.5;
+    const dur = 10;
+    const start = Math.max(0, lastT - dur);
+    const x = (t) => ((t - start) / dur) * (w - 1) + 0.5;
     let maxTilt = 10;
     for (const s of samples) maxTilt = Math.max(maxTilt, Math.abs(s.tilt));
     maxTilt = Math.ceil(maxTilt / 5) * 5;
@@ -511,7 +513,7 @@ export function createUI(onAction = () => {}) {
     c.strokeStyle = 'rgba(255,255,255,0.06)';
     c.lineWidth = 1;
     c.beginPath();
-    for (let s = 1; s < dur; s += 1) {
+    for (let s = Math.floor(start) + 1; s < start + dur; s += 1) {
       const xx = Math.round(x(s)) + 0.5;
       c.moveTo(xx, 0);
       c.lineTo(xx, h);
@@ -581,12 +583,6 @@ export function createUI(onAction = () => {}) {
     } else if (st === 'Error') {
       kind = 'error';
       html = `${icon('alert', 'nt-ic')}<div class="nt-body"><span class="nt-title">Simulation stopped</span>${msg ? `<span class="nt-msg">${msg}</span>` : ''}<span class="nt-actions">${s.gpu ? '<button type="button" class="btn" data-act="gpu" data-val="false">Use CPU</button>' : ''}<button type="button" class="btn" data-act="reload">Reload</button></span></div>`;
-    } else if (st === 'Fell') {
-      kind = 'fell';
-      html = `<div class="nt-body nt-row"><span class="nt-title">Fell at <span class="mono">${finite(s.time).toFixed(2)} s</span></span>${msg ? `<span class="nt-msg">${msg}</span>` : ''}<button type="button" class="btn" data-act="play">${icon('replay')}Replay</button></div>`;
-    } else if (st === 'Complete') {
-      kind = 'complete';
-      html = `<div class="nt-body nt-row"><span class="nt-title">Trial complete <span class="mono">${Math.round(finite(s.distance))} mm</span> in <span class="mono">${finite(s.time).toFixed(2)} s</span></span>${msg ? `<span class="nt-msg">${msg}</span>` : ''}<button type="button" class="btn" data-act="play">${icon('replay')}Replay</button></div>`;
     } else if (msg) {
       kind = 'info';
       html = `<div class="nt-body"><span class="nt-msg">${msg}</span></div>`;
@@ -618,13 +614,13 @@ export function createUI(onAction = () => {}) {
       txt('status', status);
       const busy = status === 'Loading' || status === 'Error';
       for (const b of gated) b.disabled = busy;
-      const mode = status === 'Running' ? 'pause' : status === 'Complete' || status === 'Fell' ? 'replay' : 'play';
+      const mode = status === 'Running' ? 'pause' : 'play';
       playBtn.dataset.mode = mode;
-      const label = mode === 'pause' ? 'Pause' : mode === 'replay' ? 'Replay' : 'Run';
+      const label = mode === 'pause' ? 'Pause' : status === 'Ready' ? 'Start' : 'Resume';
       playBtn.setAttribute('aria-label', label);
       playBtn.dataset.tip = `${label}  Space`;
     }
-    const nkey = `${status}|${s.message || ''}|${s.gpu}|${status === 'Fell' || status === 'Complete' ? `${finite(s.time).toFixed(2)}|${Math.round(finite(s.distance))}` : ''}`;
+    const nkey = `${status}|${s.message || ''}|${s.gpu}`;
     if (changed('notice', nkey)) renderNotice(s);
 
     if (changed('backend', s.backend)) {
@@ -644,23 +640,22 @@ export function createUI(onAction = () => {}) {
       if (t) toolHint.textContent = t[2];
       app.dataset.tool = s.tool || 'orbit';
     }
-    for (const key of ['follow', 'loop', 'gpu']) {
+    for (const key of ['follow', 'gpu']) {
       if (changed(key, !!s[key])) root.querySelectorAll(`[data-toggle="${key}"]`).forEach((el) => paintToggle(el, !!s[key]));
     }
     if (changed('speed', s.speed)) setRadio(speed, s.speed);
 
     // clock
     const t = Math.max(0, finite(s.time));
-    const dur = Math.max(0, finite(s.duration));
     txt('time', t.toFixed(2));
-    txt('duration', dur.toFixed(2));
-    if (changed('progress', `${t.toFixed(3)}|${dur}`)) {
-      const p = dur > 0 ? clamp(t / dur, 0, 1) : 0;
-      o('progress-fill').style.transform = `scaleX(${p})`;
+    const length = s.referenceLength || 1;
+    const tick = s.referenceTick || 0;
+    if (changed('progress', `${tick}|${length}`)) {
+      o('progress-fill').style.transform = `scaleX(${tick / length})`;
       const pb = o('progress');
-      pb.setAttribute('aria-valuemax', dur.toFixed(2));
-      pb.setAttribute('aria-valuenow', t.toFixed(2));
-      pb.setAttribute('aria-valuetext', `${t.toFixed(2)} of ${dur.toFixed(2)} seconds`);
+      pb.setAttribute('aria-valuemax', String(length));
+      pb.setAttribute('aria-valuenow', String(tick));
+      pb.setAttribute('aria-valuetext', `Reference ${(tick / 50).toFixed(2)} of ${(length / 50).toFixed(2)} seconds`);
     }
 
     // policy
@@ -713,7 +708,7 @@ export function createUI(onAction = () => {}) {
     const total = L + R;
     const lOn = L > CONTACT_N;
     const rOn = R > CONTACT_N;
-    txt('phase', lOn && rOn ? 'Double support' : lOn ? 'Left stance' : rOn ? 'Right stance' : 'No contact');
+    txt('phase', s.fallen ? 'Fallen' : lOn && rOn ? 'Double support' : lOn ? 'Left stance' : rOn ? 'Right stance' : 'No contact');
     if (total > CONTACT_N) {
       const lp = L / total;
       o('lb-l').style.transform = `scaleX(${lp})`;
@@ -735,22 +730,20 @@ export function createUI(onAction = () => {}) {
       o('part-v').textContent = s.selected || '';
     }
 
-    // trace history: reset on rewind, checkpoint or clip change
-    const ctx = `${s.checkpoint}|${s.clip}`;
-    if (changed('trace-ctx', ctx) || t < lastT - 1e-6) {
+    // Keep the graph tied to solver time, including across controller changes.
+    if (t < lastT - 1e-6) {
       samples = [];
       traceDirty = true;
     }
     if (t !== lastT) {
       samples.push({ t, tilt, l: L, r: R });
-      if (samples.length > 6000) samples.splice(0, samples.length - 6000);
+      while (samples.length && samples[0].t < t - 10) samples.shift();
       traceDirty = true;
     }
     lastT = t;
     let peak = 0;
     for (const p of samples) peak = Math.max(peak, Math.abs(p.tilt));
     txt('peak', peak.toFixed(1));
-    if (changed('trace-dur', dur)) traceDirty = true;
     if (traceDirty && app.dataset.panel === 'open') drawTrace();
   }
 

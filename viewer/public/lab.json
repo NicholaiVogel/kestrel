@@ -154,7 +154,7 @@
     {
       "id": "07_05",
       "name": "Slow walk",
-      "ticks": 201
+      "ticks": 215
     },
     {
       "id": "07_12",
@@ -179,12 +179,12 @@
     {
       "id": "12_02",
       "name": "Walk",
-      "ticks": 201
+      "ticks": 280
     },
     {
       "id": "132_04",
       "name": "Walk with arms out, balancing",
-      "ticks": 201
+      "ticks": 562
     },
     {
       "id": "132_17",
@@ -194,42 +194,42 @@
     {
       "id": "132_45",
       "name": "Walk slow",
-      "ticks": 201
+      "ticks": 637
     },
     {
       "id": "133_12",
       "name": "Walk stop walk",
-      "ticks": 201
+      "ticks": 403
     },
     {
       "id": "133_13",
       "name": "Walk stop walk",
-      "ticks": 201
+      "ticks": 475
     },
     {
       "id": "133_17",
       "name": "Walk right",
-      "ticks": 201
+      "ticks": 240
     },
     {
       "id": "133_24",
       "name": "Walk zigzag",
-      "ticks": 201
+      "ticks": 393
     },
     {
       "id": "136_01",
       "name": "Walk bent forward",
-      "ticks": 201
+      "ticks": 362
     },
     {
       "id": "136_20",
       "name": "Normal walk",
-      "ticks": 201
+      "ticks": 413
     },
     {
       "id": "136_27",
       "name": "Walk on toes",
-      "ticks": 201
+      "ticks": 452
     },
     {
       "id": "16_12",
@@ -239,7 +239,7 @@
     {
       "id": "16_16",
       "name": "Walk",
-      "ticks": 201
+      "ticks": 212
     },
     {
       "id": "16_24",
@@ -259,12 +259,12 @@
     {
       "id": "35_29",
       "name": "Walk",
-      "ticks": 201
+      "ticks": 206
     },
     {
       "id": "55_04",
       "name": "Walk",
-      "ticks": 201
+      "ticks": 220
     },
     {
       "id": "69_02",
@@ -274,17 +274,17 @@
     {
       "id": "81_02",
       "name": "Walk forward",
-      "ticks": 201
+      "ticks": 226
     },
     {
       "id": "81_17",
       "name": "Walk forward",
-      "ticks": 201
+      "ticks": 381
     },
     {
       "id": "37_01",
       "name": "Unseen \u00b7 Slow walk",
-      "ticks": 201
+      "ticks": 212
     },
     {
       "id": "39_03",
@@ -309,17 +309,17 @@
     {
       "id": "82_15",
       "name": "Unseen \u00b7 Walk forward and turn sideways",
-      "ticks": 201
+      "ticks": 297
     },
     {
       "id": "104_03",
       "name": "Unseen \u00b7 Frankenstein male walk, exact footfalls",
-      "ticks": 201
+      "ticks": 674
     },
     {
       "id": "104_44",
       "name": "Unseen \u00b7 Attitudewalk",
-      "ticks": 201
+      "ticks": 452
     }
   ],
   "checkpoints": [

@@ -203,11 +203,10 @@ kbd {
   background: var(--warn);
 }
 
-[data-status='Complete'] .dot {
-  background: var(--ok);
+[data-status='Stopped'] .dot {
+  background: var(--text-3);
 }
 
-[data-status='Fell'] .dot,
 [data-status='Error'] .dot {
   background: var(--bad);
 }
@@ -693,24 +692,12 @@ kbd {
 }
 
 .play .ic-pause,
-.play .ic-replay,
-.play[data-mode='pause'] .ic-play,
-.play[data-mode='replay'] .ic-play {
+.play[data-mode='pause'] .ic-play {
   display: none;
 }
 
-.play[data-mode='pause'] .ic-pause,
-.play[data-mode='replay'] .ic-replay {
+.play[data-mode='pause'] .ic-pause {
   display: block;
-}
-
-.play .ic-replay {
-  stroke-width: 2;
-}
-
-.tbtn.tog[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .clock {
@@ -728,6 +715,7 @@ kbd {
 
 .clock-read {
   display: flex;
+  justify-content: center;
   align-items: baseline;
   gap: 4px;
   font-family: var(--mono);
@@ -740,9 +728,7 @@ kbd {
   color: var(--text);
 }
 
-.clock-sep,
-.clock-unit,
-.clock-read [data-o='duration'] {
+.clock-unit {
   color: var(--text-3);
 }
 

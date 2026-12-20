@@ -30,7 +30,7 @@ assets.mkdir(exist_ok=True)
 clips = []
 with np.load(root / "training/data/walk32.npz") as z:
     for i, c in enumerate(meta["clips"]):
-        n = min(201, c["frames"] - 1)
+        n = c["frames"] - 1
         f = z["features"][c["offset"] : c["offset"] + n]
         assert np.isfinite(f).all()
         if i == 0:
@@ -54,7 +54,7 @@ if (root / "training/library/37_01.npz").exists():
         phase = deepmimic_env.compute_phase_obs(
             torch.arange(n, dtype=torch.float32) / (n - 1), 6
         ).numpy()
-        values = np.c_[motion_data.clip(-5, 5), phase][: min(n - 1, 201)].astype("<f4")
+        values = np.c_[motion_data.clip(-5, 5), phase][:-1].astype("<f4")
         values.tofile(assets / (name + ".bin"))
         clips.append(
             dict(

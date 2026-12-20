@@ -24,9 +24,9 @@ const state = {
   clip: "08_04",
   clips: [{ id: "08_04", name: "Slow walk" }],
   time: 0,
-  duration: 4.02,
+  referenceTick: 0,
+  fallen: false,
   speed: 1,
-  loop: true,
   ...defaults,
   surfaces: Object.keys(surfaces),
   tool: "orbit",
@@ -44,8 +44,7 @@ const base = new URL(import.meta.env.BASE_URL, location.href).href;
 let meta,
   world,
   epoch = 0,
-  again = 0,
-  auto = true,
+  transport = "Ready",
   waiting = false,
   ready = false;
 const ui = createUI(action),
@@ -60,10 +59,8 @@ const settings = () => ({
   friction: state.friction,
 });
 const send = (type, data = {}) => worker.postMessage({ type, epoch, ...data });
-const ended = () => ["Complete", "Fell"].includes(state.status);
 function notifyError(e) {
-  clearTimeout(again);
-  auto = false;
+  transport = "Paused";
   waiting = false;
   state.status = "Error";
   state.message = e.message || "Simulation unavailable";
@@ -72,13 +69,12 @@ function notifyError(e) {
 worker.onerror = notifyError;
 function configure() {
   if (!meta || !world) return;
-  clearTimeout(again);
   ready = false;
   waiting = false;
   epoch++;
   state.status = "Loading";
   state.message = "Loading controller…";
-  state.duration = meta.clips.find((c) => c.id === state.clip).ticks * 0.02;
+  state.referenceLength = meta.clips.find((c) => c.id === state.clip).ticks;
   refresh();
   send("configure", {
     meta,
@@ -92,20 +88,11 @@ function configure() {
 }
 function play(single = false) {
   if (!ready) return;
-  clearTimeout(again);
-  if (ended() || state.status === "Error") send("reset");
-  state.status = single ? "Paused" : "Running";
+  transport = state.status = single ? "Paused" : "Running";
   waiting = single;
   state.message = "";
   send(single ? "step" : "play");
   refresh();
-}
-function repeat() {
-  clearTimeout(again);
-  if (state.loop && ended() && !document.hidden)
-    again = setTimeout(() => {
-      if (state.loop && ended()) play();
-    }, 1050);
 }
 worker.onmessage = ({ data: d }) => {
   if (d.epoch !== epoch) return;
@@ -116,10 +103,10 @@ worker.onmessage = ({ data: d }) => {
   if (d.type === "ready") {
     ready = true;
     state.backend = d.backend;
-    state.status = "Ready";
+    state.status = transport;
     state.message = "";
     send("settings", { settings: settings(), speed: state.speed });
-    if (auto && !document.hidden) play();
+    if (transport === "Running") play();
     else refresh();
     return;
   }
@@ -129,6 +116,8 @@ worker.onmessage = ({ data: d }) => {
     state.backend = d.backend;
     for (const k of [
       "time",
+      "referenceTick",
+      "fallen",
       "distance",
       "lateral",
       "tilt",
@@ -138,23 +127,12 @@ worker.onmessage = ({ data: d }) => {
     ])
       state[k] = f[k];
     waiting = false;
-    if (f.tick && (f.fallen || f.time >= state.duration - 1e-6)) {
-      state.status = f.fallen ? "Fell" : "Complete";
-      repeat();
-    }
     refresh();
   }
 };
 function disturb(value) {
   if (!ready || state.status === "Error") return;
-  clearTimeout(again);
-  if (ended()) {
-    send("reset");
-    state.status = "Ready";
-    if (value.point) value = { ...value, body: 1, point: [0, 0, 0.23] };
-  }
   send("disturb", { value: { ...value, impulse: state.impulse } });
-  if (state.status !== "Running") play();
 }
 function action(key, value) {
   if (key === "view") {
@@ -163,10 +141,6 @@ function action(key, value) {
   }
   if (["gpu", "checkpoint", "clip"].includes(key)) {
     if (!meta || !world) return;
-    auto =
-      state.status === "Running" ||
-      ended() ||
-      (state.status === "Loading" && auto);
     state[key] = value;
     configure();
     return;
@@ -180,7 +154,6 @@ function action(key, value) {
       "friction",
       "speed",
       "impulse",
-      "loop",
       "tool",
       "follow",
       "defaults",
@@ -188,16 +161,22 @@ function action(key, value) {
   ) {
     if (key !== "defaults") state[key] = value;
     if (key === "surface") state.friction = surfaces[value];
-    if (key === "loop") repeat();
     world?.settings(state);
     if (ready) send("settings", { settings: settings(), speed: state.speed });
     refresh();
     return;
   }
-  if (!ready) {
-    if (state.status === "Error" && key === "reset") location.reload();
+  if (key === "stop") {
+    transport = "Stopped";
+    if (ready && state.status !== "Error") {
+      send("stop");
+      state.status = transport;
+      waiting = false;
+      refresh();
+    }
     return;
   }
+  if (!ready || (state.status === "Error" && key !== "reset")) return;
   if (key === "hit") {
     disturb({ kind: "push", direction: [0, 1, 0], body: 1 });
     return;
@@ -206,21 +185,16 @@ function action(key, value) {
     play();
     return;
   }
-  if (key === "step" && ended()) {
-    send("reset");
-    state.status = "Ready";
-  }
   if (key === "step" && waiting) return;
-  clearTimeout(again);
   send("stop");
-  state.status = "Paused";
+  transport = state.status = "Paused";
   if (key === "step") {
     play(true);
     return;
   }
   if (key === "reset") {
     send("reset");
-    state.status = "Ready";
+    transport = state.status = "Ready";
     state.message = "";
     waiting = false;
   }
@@ -243,19 +217,17 @@ window.addEventListener("keydown", (e) => {
     world?.throwBall();
     return;
   }
-  const key = { Space: "play", KeyR: "reset", Period: "step", KeyF: "view" }[
-    e.code
-  ];
+  const key = {
+    Space: "play",
+    KeyR: "reset",
+    KeyS: "stop",
+    Period: "step",
+    KeyF: "view",
+  }[e.code];
   if (key) {
     e.preventDefault();
     action(key);
   }
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    clearTimeout(again);
-    if (state.status === "Running") action("play");
-  } else repeat();
 });
 async function boot() {
   const r = await fetch(base + "lab.json");
