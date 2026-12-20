@@ -40,7 +40,7 @@ python training/gpu/arc_bench.py work/pilot.pt --seed 905951 --reps 16 --rate .1
 For training, use the [CUDA environment](README.md) in a fresh checkout. The browser export also contains the original frozen parent. Output folders are local. Restarts check source and weight hashes. A restored Torch file may have different serialization bytes from the original even when every tensor matches.
 
 ```sh
-python viewer/tools/recover_drive.py training/runs/cmd03-switch/actor-0192.pt --parent
+python viewer/tools/recover_drive.py training/runs/cmd03-switch/actor-0192.pt --parent --arc
 python training/gpu/steering.py 16
 python training/gpu/arc_train.py 18
 python training/gpu/calibrate.py actor-0012 actor-0018 elite-0018

@@ -6,6 +6,7 @@ import { commandActor } from "../src/drive.js";
 for (const [manifest, vectors] of [
   ["drive", "vectors"],
   ["arc", "arc-vectors"],
+  ["course05", "course05-vectors"],
 ]) {
   const file = `public/drive/${manifest}.json`;
   test(`${manifest}: CPU and Torch agree across intermittent velocity inputs`, () => {

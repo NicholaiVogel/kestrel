@@ -1,6 +1,6 @@
 # Command 05: steer while walking
 
-[Drive 05](https://kestrel-lab.pages.dev/?drive=1) · [Compare 04](https://kestrel-lab.pages.dev/?drive=1&model=04) · [Motion lab](https://kestrel-lab.pages.dev/)
+[Drive 05](https://kestrel-lab.pages.dev/?drive=1&model=05) · [Compare 04](https://kestrel-lab.pages.dev/?drive=1&model=04) · [Motion lab](https://kestrel-lab.pages.dev/)
 
 Hold W+A, press Space, then switch to W+D after six seconds. No motion clip, gait clock or scripted foot placement. The robot can still fall, particularly when stopping or walking longer than the training window. The simulation keeps running.
 
@@ -43,11 +43,11 @@ From the repo root in the [CPU environment](../simulation/README.md):
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE
 python viewer/tools/recover_drive.py work/04.pt --arc
-python viewer/tools/recover_drive.py work/05.pt
+python viewer/tools/recover_drive.py work/05.pt --course05
 python training/gpu/course_bench.py work/04.pt work/05.pt --seed 504985 --reps 16 --out work/test --save
 python training/gpu/command_replay.py work/05.pt --ticks 3000 --request .10 0 .12
 python training/gpu/endurance.py walk work/04.pt work/05.pt --seed 504985 --reps 8 --out work/transitions
-(cd viewer && npm ci && npm test && node tests/targets.mjs)
+(cd viewer && npm ci && npm test && node tests/targets.mjs --05)
 ```
 
 For a fresh search use the [training environment](README.md). Run `python training/gpu/course_train.py 20 --source work/04.pt`. The published run resumed after rounds 1 and 10. Resume checks hashes of the source actor and simulation files. Rebuilding a Torch archive can change its byte hash even for identical tensors. Use `viewer/tools/export_drive.py` with `--folder work/export` to inspect candidates before publication.

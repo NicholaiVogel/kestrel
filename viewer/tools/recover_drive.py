@@ -17,9 +17,14 @@ from course import Course
 from transitions import Transition
 
 
-def recover(output, parent=False, arc=False):
+def recover(output, parent=False, arc=False, course05=False):
     folder = ROOT / "viewer/public/drive"
-    meta = json.loads((folder / ("arc.json" if arc else "drive.json")).read_text())
+    meta = json.loads(
+        (
+            folder
+            / ("arc.json" if arc else "course05.json" if course05 else "drive.json")
+        ).read_text()
+    )
     raw = (folder / meta["asset"]).read_bytes()
     if meta["asset"] != "command-" + hashlib.sha256(raw).hexdigest()[:12] + ".bin":
         raise ValueError("Weight file hash mismatch")
@@ -43,6 +48,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("output", type=Path)
     p.add_argument("--parent", action="store_true")
-    p.add_argument("--arc", action="store_true", help="Use Command 04")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--arc", action="store_true", help="Use Command 04")
+    group.add_argument("--course05", action="store_true", help="Use Command 05")
     a = p.parse_args()
-    recover(a.output, a.parent, a.arc)
+    recover(a.output, a.parent, a.arc, a.course05)

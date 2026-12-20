@@ -18,7 +18,7 @@ from transitions import Transition
 
 
 @torch.no_grad()
-def export(path, folder):
+def export(path, folder, landing=None):
     model = unpack(torch.load(path, map_location="cpu", weights_only=True))
     assert isinstance(model, (Transition, Arc, Course))
     folder.mkdir(exist_ok=True, parents=True)
@@ -58,6 +58,14 @@ def export(path, folder):
         info["yawRate"] = RATE
     if isinstance(model, Course):
         info.update(yawRate=COURSE_RATE, course=True)
+    if landing:
+        params = json.loads(landing.read_text())
+        assert isinstance(model, Course) and params.get("actor", name) == name
+        params["actor"] = name
+        (folder / "landing.json").write_text(
+            json.dumps(params, separators=(",", ":")) + "\n"
+        )
+        info["landing"] = True
     (folder / "drive.json").write_text(json.dumps(info, indent=2) + "\n")
     gen = torch.Generator().manual_seed(3167)
     h = torch.zeros(1, 1, 96)
@@ -81,5 +89,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("source", type=Path)
     p.add_argument("--folder", type=Path, default=ROOT / "viewer/public/drive")
+    p.add_argument("--landing", type=Path)
     a = p.parse_args()
-    export(a.source, a.folder)
+    export(a.source, a.folder, a.landing)

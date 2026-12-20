@@ -662,15 +662,16 @@ export function createUI(onAction = () => {}) {
     }
 
     // In local command mode the motion selector sends a velocity, not a clip.
-    if (s.drive && changed('command', `${s.driving}|${s.tool}|${Math.sign(s.turn)}|${s.steer}|${s.goal}|${s.course}`)) {
+    if (s.drive && changed('command', `${s.driving}|${s.tool}|${Math.sign(s.turn)}|${s.steer}|${s.goal}|${s.course}|${s.landing}|${s.braking}`)) {
       ckpts.style.display = 'none';
-      q('#h-policy').textContent = s.course ? 'Command 05' : s.steer ? 'Command 04' : 'Command 03';
+      q('#h-policy').textContent = s.landing ? 'Command 06' : s.course ? 'Command 05' : s.steer ? 'Command 04' : 'Command 03';
       q('#h-policy + .sec-meta').textContent = s.driving ? 'Request · 0.10 m/s' : 'Request · 0.00 m/s';
       q('label[for="k-clip"]').textContent = 'Drive preset · experimental steering';
       o('progress').hidden = true;
       toolHint.hidden = false;
       if (s.tool === 'orbit') {
-        if (s.goal) toolHint.textContent = s.driving ? 'Target set · Esc to cancel' : 'Idle requested · Esc to clear marker';
+        if (s.braking) toolHint.textContent = 'Braking · finishing step';
+        else if (s.goal) toolHint.textContent = s.driving ? 'Target set · Esc to cancel' : 'Idle requested · Esc to clear marker';
         else if (s.turn) toolHint.textContent = s.turn>0 ? 'Turning left' : 'Turning right';
         else toolHint.textContent = (s.driving ? 'Forward · A / D to steer' : 'Idle · hold W to walk') + (s.course ? ' · Shift-click floor to aim' : '');
       }

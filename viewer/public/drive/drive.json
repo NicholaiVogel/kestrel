@@ -86,9 +86,10 @@
       20
     ]
   },
-  "asset": "command-97bee007467d.bin",
+  "asset": "command-288a2c48c533.bin",
   "drive": true,
-  "source": "bee60fe950e43a23c0c0168000885788690b02e21f70064ad1f612d22ccac731",
+  "source": "f747c03a261a85de7a10550069e35df65d8cbb17d8fa6b7e47da743496c03390",
   "yawRate": 0.12,
-  "course": true
+  "course": true,
+  "landing": true
 }

@@ -2,6 +2,7 @@ import load from "@mujoco/mujoco";
 import wasm from "@mujoco/mujoco/mujoco.wasm?url";
 import { commandActor, feedback } from "./drive.js";
 import { cpuActor } from "./policy.js";
+import { handoff } from "./landing.js";
 import { aim } from "./aim.js";
 import { Plant } from "./plant.js";
 import { createGpu } from "./gpu.js";
@@ -21,6 +22,8 @@ let timer,
   activeGpu,
   targetYaw = 0,
   velocity = 0,
+  releaseAge = -1,
+  releaseEpoch = 0,
   parked = null;
 function request() {
   const g = settings.goal;
@@ -52,6 +55,7 @@ function frame() {
   if (meta.drive) {
     const cmd = request();
     data.command = cmd.velocity;
+    data.braking = releaseAge > 0;
     data.turn = cmd.turn;
     if (settings.goal) data.goal = settings.goal.id;
     data.referenceTick = 0;
@@ -76,6 +80,8 @@ function reset() {
   stop();
   plant.reset();
   targetYaw = 0;
+  releaseAge = -1;
+  parked = null;
   clipStart = 0;
   mem.fill(0);
   frame();
@@ -95,6 +101,8 @@ async function pump() {
     const cmd = request(),
       goal = settings.goal;
     const obs = sense(cmd);
+    const ticket = releaseEpoch;
+    const age = handoff(obs, releaseAge, meta.brake, plant.fallen);
     let action;
     if (backend !== "CPU") {
       try {
@@ -113,6 +121,7 @@ async function pump() {
     if (!action.every(Number.isFinite)) throw Error("Non-finite motor output");
     mem.set(action.subarray(20));
     plant.advance(action, settings);
+    if (ticket === releaseEpoch) releaseAge = plant.fallen ? -1 : age;
     // Commit only the command actually consumed, never a cancelled GPU readback.
     if (meta.course) targetYaw += 0.02 * obs[99];
     if (goal && !cmd.velocity) parked = goal.id;
@@ -211,6 +220,10 @@ onmessage = ({ data: d }) => {
   }
   if (!plant || epoch !== d.epoch) return;
   switch (d.type) {
+    case "cancelRelease":
+      releaseEpoch++;
+      releaseAge = -1;
+      break;
     case "settings":
       settings = d.settings;
       velocity = d.settings.velocity || 0;

@@ -1,6 +1,6 @@
 # Train Sense
 
-For clip-free driving, steering and target tests, see [Command 05](COMMAND05.md).
+For clip-free driving, steering and target tests, see [Command 06](COMMAND06.md).
 
 The controller encodes four motion samples plus intent, joint and body tokens. Three passes through a shared attention block feed a 64-state GRU. The network emits all 20 targets. No footstep plan or balance controller runs alongside it.
 

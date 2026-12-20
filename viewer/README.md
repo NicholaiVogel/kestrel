@@ -2,7 +2,9 @@
 
 [Drive Kestrel](https://kestrel-lab.pages.dev/?drive=1) uses a separate recurrent policy with no reference clip. Press Space, hold W and add A or D to steer. Release W to request idle. You can also use the drive preset selector, or press up and angle left or right on a standard gamepad's left stick or D-pad. Input is discrete, not proportional. The preset remains active after you release the controls, so leave it on Idle for keyboard or gamepad use. Switching between drive and motion modes loads a fresh simulation.
 
-Command 05 also accepts a waypoint. In Orbit, zoom out and Shift-click the floor about 0.5 m ahead along the ruler. Press Space if paused. The orange ring marks the 80 mm stopping radius. Escape clears it; manual drive input takes over. A target behind the requested heading asks for idle, not a turn in place. Kestrel can overshoot or fall while braking. No automatic reset or get-up. [Results](../training/COMMAND05.md) · [Drive Command 04](https://kestrel-lab.pages.dev/?drive=1&model=04).
+Command 06 waits for a learned transition to idle when you release W. It may keep requesting forward motion for up to 16 ticks (320 ms). This is not an emergency stop: pause physics with Space. The braking decision runs on CPU from current sensor inputs; the recurrent motor network runs on WebGPU or CPU. For comparison, [drive 05](https://kestrel-lab.pages.dev/?drive=1&model=05).
+
+Both 05 and 06 accept a waypoint. In Orbit, zoom out and Shift-click the floor about 0.5 m ahead along the ruler. Press Space if paused. The orange ring marks the 80 mm stopping radius. Escape clears it; manual drive input takes over. A target behind the requested heading asks for idle, not a turn in place. Kestrel can overshoot or fall while braking. No automatic reset or get-up. [Results](../training/COMMAND06.md) · [Drive Command 04](https://kestrel-lab.pages.dev/?drive=1&model=04).
 
 The lab opens at rest. Press `Space` to start, pause or resume. `S` stops in place. `.` advances 20 ms. Only `R` (Reset) returns the robot to the starting pose and clears elapsed time. Your environment settings stay in effect.
 

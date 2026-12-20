@@ -85,6 +85,7 @@ const refresh = () =>
     goal: !!goal,
     steer: !!meta?.yawRate,
     course: !!meta?.course,
+    landing: !!meta?.brake,
   });
 refresh();
 const settings = () => ({
@@ -149,6 +150,7 @@ worker.onmessage = ({ data: d }) => {
   if (d.type === "frame") {
     const f = d.data;
     world.update(f);
+    state.braking = !!f.braking;
     if (goal && f.goal === goal.id) {
       moving = !!f.command;
       rotation = f.turn;
@@ -326,7 +328,12 @@ function pollPad() {
   requestAnimationFrame(pollPad);
 }
 if (drive && navigator.getGamepads) requestAnimationFrame(pollPad);
+function cancelRelease() {
+  if (drive && ready) send("cancelRelease");
+}
+window.addEventListener("gamepaddisconnected", cancelRelease);
 window.addEventListener("blur", () => {
+  cancelRelease();
   updatePad("idle");
   for (const code of held) throttle(code, false);
 });
@@ -335,10 +342,9 @@ async function boot() {
   if (!r.ok) throw Error("Lab settings unavailable");
   meta = await r.json();
   if (drive) {
+    const version = new URLSearchParams(location.search).get("model");
     const manifest =
-      new URLSearchParams(location.search).get("model") === "04"
-        ? "arc"
-        : "drive";
+      version === "04" ? "arc" : version === "05" ? "course05" : "drive";
     const asset = await fetch(base + `drive/${manifest}.json`, {
       cache: "no-store",
     });
@@ -347,6 +353,15 @@ async function boot() {
         "The driving model could not be loaded. Reload the page to try again.",
       );
     Object.assign(meta, await asset.json());
+    if (manifest === "drive" && meta.landing) {
+      const gate = await fetch(base + "drive/landing.json", {
+        cache: "no-store",
+      });
+      if (!gate.ok) throw Error("Missing braking model");
+      meta.brake = await gate.json();
+      if (meta.brake.actor !== meta.asset)
+        throw Error("Mismatched braking model. Reload to retry.");
+    }
     meta.checkpoints = [];
     meta.clips = [
       { id: "idle", name: "Idle · hold W to walk", ticks: 1 },
