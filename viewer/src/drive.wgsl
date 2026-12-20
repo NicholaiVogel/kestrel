@@ -1,0 +1,29 @@
+@group(0) @binding(0) var<storage,read> w:array<f32>;
+@group(0) @binding(1) var<storage,read> d:array<f32>;
+@group(0) @binding(2) var<storage,read_write> result:array<f32>;
+var<workgroup> a:array<f32,128>;
+var<workgroup> b:array<f32,96>;
+var<workgroup> h:array<f32,96>;
+fn elu(x:f32)->f32{return select(x, exp(x)-1.,x<0.);}
+fn sig(x:f32)->f32{return 1./(1.+exp(-x));}
+@compute @workgroup_size(128)
+fn main(@builtin(local_invocation_index) i:u32){
+ var v=w[$core_encoder_0_bias+i];
+ for(var j=0u;j<100u;j++){v+=w[$core_encoder_0_weight+100u*i+j]*d[j];}a[i]=elu(v);
+ workgroupBarrier();
+ if(i<96u){v=w[$core_encoder_2_bias+i];for(var j=0u;j<128u;j++){v+=w[$core_encoder_2_weight+128u*i+j]*a[j];}b[i]=elu(v);}
+ workgroupBarrier();
+ if(i<96u){var gates:array<f32,3>;for(var g=0u;g<3u;g++){
+ let row=i+g*96u;var x=w[$core_cell_bias_ih_l0+row];var y=w[$core_cell_bias_hh_l0+row];
+ for(var j=0u;j<96u;j++){x+=w[$core_cell_weight_ih_l0+row*96u+j]*b[j];y+=w[$core_cell_weight_hh_l0+row*96u+j]*d[100u+j];}
+ if(g<2u){gates[g]=sig(x+y);}else{gates[g]=tanh(x+gates[0]*y);}}
+ h[i]=gates[1]*d[100u+i]+(1.-gates[1])*gates[2];result[20u+i]=h[i];}
+ workgroupBarrier();
+ if(i<96u){v=w[$delta_0_bias+i];for(var j=0u;j<96u;j++){v+=w[$delta_0_weight+i*196u+j]*h[j];}for(var j=0u;j<100u;j++){v+=w[$delta_0_weight+i*196u+96u+j]*d[j];}a[i]=elu(v);}
+ workgroupBarrier();
+ if(i<64u){v=w[$delta_2_bias+i];for(var j=0u;j<96u;j++){v+=w[$delta_2_weight+i*96u+j]*a[j];}b[i]=elu(v);}
+ workgroupBarrier();
+ if(i<20u){v=w[$core_out_bias+i];for(var j=0u;j<96u;j++){v+=w[$core_out_weight+i*96u+j]*h[j];}
+ var q=w[$delta_4_bias+i];for(var j=0u;j<64u;j++){q+=w[$delta_4_weight+i*64u+j]*b[j];}
+ result[i]=w[$neutral+i]+w[$scale+i]*clamp(v+(1.-d[97])*q,-1.,1.);}
+}

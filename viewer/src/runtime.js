@@ -1,5 +1,6 @@
 import load from "@mujoco/mujoco";
 import wasm from "@mujoco/mujoco/mujoco.wasm?url";
+import { commandActor, feedback } from "./drive.js";
 import { cpuActor } from "./policy.js";
 import { Plant } from "./plant.js";
 import { createGpu } from "./gpu.js";
@@ -15,7 +16,14 @@ let plant,
   epoch = 0,
   sequence = 0;
 const cache = new Map();
-let timer, activeGpu;
+let timer,
+  activeGpu,
+  velocity = 0;
+function sense() {
+  return meta.drive
+    ? feedback(plant, velocity)
+    : plant.observation(clip, clipStart);
+}
 let running = false,
   busy = false,
   mem = new Float32Array(64),
@@ -27,7 +35,10 @@ let running = false,
 const send = (type, payload = {}) => postMessage({ type, epoch, ...payload });
 function frame() {
   const data = plant.frame();
-  data.referenceTick = (plant.tick - clipStart) % (clip.length / 197);
+  if (meta.drive) {
+    data.command = velocity;
+    data.referenceTick = 0;
+  } else data.referenceTick = (plant.tick - clipStart) % (clip.length / 197);
   send("frame", { data, backend, info: backendInfo });
 }
 async function binary(url) {
@@ -63,7 +74,7 @@ async function pump() {
   busy = true;
   const s = sequence;
   try {
-    const obs = plant.observation(clip, clipStart);
+    const obs = sense();
     let action;
     if (backend !== "CPU") {
       try {
@@ -97,6 +108,7 @@ async function pump() {
 let boot;
 async function setup(config) {
   meta = config.meta;
+  if (meta.drive) mem = new Float32Array(96);
   const [mj, xml] = await Promise.all([
     load({ locateFile: () => wasm }),
     fetch(config.base + "robot.xml").then((r) => r.text()),
@@ -111,19 +123,24 @@ async function configure(config) {
   boot ??= setup(config);
   await boot;
   if (ticket !== epoch) return;
-  const [params, motion] = await Promise.all([
-    binary(config.base + `assets/actor${config.checkpoint}.bin`),
-    binary(config.base + `assets/${config.clip}.bin`),
-  ]);
+  const [params, motion] = meta.drive
+    ? [await binary(config.base + "drive/" + meta.asset), null]
+    : await Promise.all([
+        binary(config.base + `assets/actor${config.checkpoint}.bin`),
+        binary(config.base + `assets/${config.clip}.bin`),
+      ]);
   if (ticket !== epoch) return;
-  const c = meta.clips.find((r) => r.id === config.clip);
-  if (motion.length !== 197 * c.ticks) throw Error("Motion size mismatch");
+  if (!meta.drive) {
+    const c = meta.clips.find((r) => r.id === config.clip);
+    if (motion.length !== 197 * c.ticks) throw Error("Motion size mismatch");
+  }
   // Keep the physical world intact. Only a different actor needs fresh memory.
   if (weights !== params) mem.fill(0);
   if (clip !== motion) clipStart = plant.tick;
   weights = params;
   clip = motion;
-  infer = cpuActor(meta, weights);
+  infer = meta.drive ? commandActor(meta, weights) : cpuActor(meta, weights);
+  velocity = config.settings.velocity || 0;
   backend = "CPU";
   backendInfo = "";
   if (config.gpu) {
@@ -135,8 +152,8 @@ async function configure(config) {
       }
       gpu = candidate;
       gpu.load(weights);
-      const zero = new Float32Array(64);
-      const x = plant.observation(clip, clipStart);
+      const zero = new Float32Array(mem.length);
+      const x = sense();
       const a = await gpu.run(x, zero);
       if (ticket !== epoch) return;
       const b = infer(x, zero);
@@ -173,6 +190,7 @@ onmessage = ({ data: d }) => {
   switch (d.type) {
     case "settings":
       settings = d.settings;
+      velocity = d.settings.velocity || 0;
       speed = d.speed;
       break;
     case "stop":

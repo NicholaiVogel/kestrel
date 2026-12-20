@@ -658,6 +658,16 @@ export function createUI(onAction = () => {}) {
       pb.setAttribute('aria-valuetext', `Reference ${(tick / 50).toFixed(2)} of ${(length / 50).toFixed(2)} seconds`);
     }
 
+    // In local command mode the motion selector sends a velocity, not a clip.
+    if (s.drive && changed('command', `${s.driving}|${s.tool}`)) {
+      ckpts.style.display = 'none';
+      q('#h-policy').textContent = 'Command 03';
+      q('#h-policy + .sec-meta').textContent = s.driving ? 'Request · 0.10 m/s' : 'Request · 0.00 m/s';
+      q('label[for="k-clip"]').textContent = 'Forward velocity';
+      o('progress').hidden = true;
+      toolHint.hidden = false;
+      if (s.tool === 'orbit') toolHint.textContent = s.driving ? 'Forward · 0.10 m/s' : 'Idle · hold W to walk';
+    }
     // policy
     if (changed('checkpoints', s.checkpoints || [])) {
       const list = Array.isArray(s.checkpoints) ? s.checkpoints : [];
@@ -673,7 +683,7 @@ export function createUI(onAction = () => {}) {
     }
     if (changed('clips', s.clips || [])) {
       const list = Array.isArray(s.clips) ? s.clips : [];
-      clipSel.innerHTML = list.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}  ${esc(c.id)}</option>`).join('');
+      clipSel.innerHTML = list.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}${s.drive ? '' : `  ${esc(c.id)}`}</option>`).join('');
       delete prev.clip;
     }
     if (changed('clip', s.clip) && clipSel.value !== s.clip) clipSel.value = s.clip ?? '';

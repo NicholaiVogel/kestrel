@@ -19,6 +19,7 @@ wandb/
 /viewer/node_modules/
 /viewer/dist/
 /viewer/.vite/
+/viewer/public/drive/
 /viewer/public/robot.bin
 /viewer/public/robot.json
 /viewer/.wrangler/

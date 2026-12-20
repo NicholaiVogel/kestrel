@@ -1,0 +1,72 @@
+"""Export a local experimental command actor. No clip features or rollouts in the asset."""
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "training/gpu"))
+from transitions import Transition, decode
+
+
+@torch.no_grad()
+def export(path, folder):
+    model = decode(torch.load(path, map_location="cpu", weights_only=True))
+    assert isinstance(model, Transition)
+    folder.mkdir(exist_ok=True, parents=True)
+    arrays = []
+    offsets = {}
+    start = 0
+    for key, tensor in model.state_dict().items():
+        a = tensor.numpy().astype("<f4").ravel()
+        assert np.isfinite(a).all()
+        offsets[key] = [start, len(a)]
+        start += len(a)
+        arrays.append(a)
+    scale = np.array(
+        [0.32, 0.32, 0.92, 1.15, 0.69, 0.69] * 2
+        + [0.85, 0.50, 0.84] * 2
+        + [0.65, 0.46],
+        dtype="<f4",
+    )
+    meta = json.loads((ROOT / "viewer/public/lab.json").read_text())
+    neutral = np.array(meta["neutral"], dtype="<f4")
+    offsets["neutral"] = [start, 20]
+    offsets["scale"] = [start + 20, 20]
+    arrays.extend((neutral, scale))
+    raw = np.concatenate(arrays).tobytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    name = "command-" + digest[:12] + ".bin"
+    (folder / name).write_bytes(raw)
+    info = dict(
+        weights=start + 40,
+        offsets=offsets,
+        asset=name,
+        drive=True,
+        source=hashlib.sha256(path.read_bytes()).hexdigest(),
+    )
+    (folder / "drive.json").write_text(json.dumps(info, indent=2) + "\n")
+    gen = torch.Generator().manual_seed(3167)
+    h = torch.zeros(1, 1, 96)
+    vectors = []
+    for i in range(12):
+        x = torch.randn(1, 1, 100, generator=gen)
+        x[0, 0, 97:] = torch.tensor([float(i % 2), 0.0, 0.0])
+        y, h = model(x, h)
+        expected = np.r_[neutral + scale * y[0, 0].numpy().clip(-1, 1), h[0, 0].numpy()]
+        vectors.append([x.flatten().tolist(), expected.tolist()])
+    (folder / "vectors.json").write_text(json.dumps(vectors) + "\n")
+    print(name, len(raw), info["source"])
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("source", type=Path)
+    p.add_argument("--folder", type=Path, default=ROOT / "viewer/public/drive")
+    a = p.parse_args()
+    export(a.source, a.folder)

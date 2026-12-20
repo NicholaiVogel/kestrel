@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 
 import torch
-from command_net import Actor, heading, waypoint
+from command_net import heading, waypoint
 from field import Field, ft
+from transitions import decode
 
 CASES = [
     "idle",
@@ -124,8 +125,7 @@ if __name__ == "__main__":
         path = folder / (
             f"actor-{args.updates:04d}.pt" if args.updates else "initial.pt"
         )
-        model = Actor()
-        model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+        model = decode(torch.load(path, map_location="cpu", weights_only=True))
         model.cuda().eval()
         summary, data = evaluate(f, model)
         torch.save(data, folder / f"probe-{args.updates}.pt")

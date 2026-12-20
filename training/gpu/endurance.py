@@ -10,7 +10,8 @@ import mujoco as mj
 import numpy as np
 import torch
 from command_net import waypoint
-from command_replay import ROOT, Actor, build, observe
+from command_replay import ROOT, build, observe
+from transitions import decode, tilted
 
 WALK = ["forward", "slow", "fast", "idle", "stop", "delay", "restart", "point"]
 RISE = ["front", "back", "side-a", "side-b"]
@@ -77,9 +78,26 @@ def judge(z, task):
     }
 
 
-def native(plant, model, mode, seed, reps, out, stop_ticks=None):
+def native(
+    plant,
+    model,
+    mode,
+    seed,
+    reps,
+    out,
+    stop_ticks=None,
+    tilt_angles=None,
+    restart_pairs=None,
+):
     model.eval()
     tasks = RISE if mode == "rise" else WALK
+    if restart_pairs:
+        assert mode == "restart" and stop_ticks is None and tilt_angles is None
+        tasks = [f"{a}:{b}" for a, b in restart_pairs]
+        brakes, starts = torch.tensor(restart_pairs).repeat(reps, 1).T
+    if tilt_angles is not None:
+        assert mode == "tilt" and stop_ticks is None
+        tasks = [f"{deg}:{side}" for deg in tilt_angles for side in RISE]
     if stop_ticks is not None:
         assert mode == "stop" and all(100 <= t < 400 for t in stop_ticks)
         tasks = [f"stop-{t}" for t in stop_ticks]
@@ -130,6 +148,9 @@ def native(plant, model, mode, seed, reps, out, stop_ticks=None):
         cfg[rows, 11] = rng.uniform(-0.5, 0.5)
         cfg[rows, 17] = rng.uniform(-0.4, 0.4)
         cfg[rows, 0] = rng.uniform(0.94, 1.04)
+    if tilt_angles is not None:
+        q[:] = np.tile(tilted(m, q[0], tilt_angles), (reps, 1))
+        v[len(tasks) :, 3:6] = rng.uniform(-0.5, 0.5, (n - len(tasks), 3))
     if mode == "rise":
         for i in range(n):
             q[i, 3:7] = 0
@@ -164,7 +185,9 @@ def native(plant, model, mode, seed, reps, out, stop_ticks=None):
     with torch.no_grad():
         for tick in range(600):
             cmd = torch.zeros(n, 3)
-            if stop_ticks is not None:
+            if restart_pairs:
+                cmd[:, 0] = 0.1 * ((tick < brakes) | (tick >= starts))
+            elif stop_ticks is not None:
                 cmd[:, 0] = 0.1 * (tick < limits)
             elif mode == "walk":
                 cmd[:, 0] = torch.tensor(
@@ -214,7 +237,31 @@ def native(plant, model, mode, seed, reps, out, stop_ticks=None):
     traces = np.array(metrics)
     for i, key in enumerate(names):
         z = traces[:, i]
-        if stop_ticks is not None:
+        if restart_pairs:
+            a, b = int(brakes[i]), int(starts[i])
+            xy = z[:, 1:3]
+            drift = float(np.linalg.norm(xy[a + 50 : b] - xy[a + 50], axis=1).max())
+            progress = float(xy[-1, 0] - xy[b, 0])
+            end = np.flatnonzero(z[:, 22])
+            events = swings(z[: int(end[0]) if len(end) else len(z)])
+            before = "".join(k for t, k in events if t < a + 25)
+            after = "".join(k for t, k in events if t >= b)
+            passed = (
+                not len(end)
+                and xy[a - 1, 0] > 0.001 * a
+                and drift < 0.05
+                and progress > 0.001 * (600 - b)
+                and all("L" in seq and "R" in seq for seq in [before, after])
+            )
+            stats = {
+                "pass": bool(passed),
+                "before": before,
+                "after": after,
+                "drift_mm": 1000 * drift,
+                "resume_mm": 1000 * progress,
+                "first_fall": (int(end[0]) + 1) / 50 if len(end) else None,
+            }
+        elif stop_ticks is not None:
             t = int(limits[i])
             start = t + 50
             xy = z[:, 1:3]
@@ -238,7 +285,7 @@ def native(plant, model, mode, seed, reps, out, stop_ticks=None):
                 "first_fall": (cutoff + 1) / 50 if len(end) else None,
             }
         else:
-            stats = judge(z, key)
+            stats = judge(z, "rise" if tilt_angles is not None else key)
         result.append(dict(case=key, rep=i // len(tasks), **stats))
     if out:
         np.savez_compressed(
@@ -254,7 +301,7 @@ def native(plant, model, mode, seed, reps, out, stop_ticks=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["walk", "rise", "stop"])
+    p.add_argument("mode", choices=["walk", "rise", "stop", "tilt", "late", "restart"])
     p.add_argument("paths", nargs="+", type=Path)
     p.add_argument("--reps", type=int, default=8)
     p.add_argument("--seed", type=int, default=32291)
@@ -269,15 +316,32 @@ if __name__ == "__main__":
         if args.mode == "stop"
         else None
     )
+    angles = [4, 8, 12, 16, 20, 25, 30, 45, 90] if args.mode == "tilt" else None
+    if args.mode == "late":
+        stop_ticks = [261, 268, 275, 282, 289, 296, 303, 310, 317, 324, 331, 338]
+        args.mode = "stop"
+    count = (
+        len(angles) * 4
+        if angles
+        else (len(stop_ticks) if stop_ticks else (8 if args.mode == "walk" else 4))
+    )
+    pairs = None
+    if args.mode == "restart":
+        pairs = [
+            (t, t + wait)
+            for t, wait in zip(
+                [107, 123, 139, 155, 171, 187, 203, 219, 235, 251, 267, 283],
+                [105, 155, 90, 135, 145, 115, 160, 100, 125, 140, 95, 110],
+            )
+        ]
+        count = len(pairs)
     plant.init(
         os.fsencode(ROOT / "simulation/Inertial.xml"),
-        (len(stop_ticks) if stop_ticks else (8 if args.mode == "walk" else 4))
-        * args.reps,
+        count * args.reps,
         8,
     )
     for path in args.paths:
-        actor = Actor()
-        actor.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+        actor = decode(torch.load(path, map_location="cpu", weights_only=True))
         key = path.parent.name + "-" + path.stem
         results = native(
             plant,
@@ -287,6 +351,8 @@ if __name__ == "__main__":
             args.reps,
             args.out / (key + ".npz") if args.save else None,
             stop_ticks,
+            angles,
+            pairs,
         )
         (args.out / (key + ".json")).write_text(json.dumps(results, indent=2) + "\n")
         print(

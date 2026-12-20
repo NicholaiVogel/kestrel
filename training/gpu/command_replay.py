@@ -8,7 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from command_net import Actor, observe
+from command_net import observe
+from transitions import decode
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "simulation"))
@@ -18,9 +19,7 @@ from walk import build
 @torch.no_grad()
 def run(path, velocity, ticks, save=None):
     torch.set_num_threads(1)
-    actor = Actor()
-    actor.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
-    actor.eval()
+    actor = decode(torch.load(path, map_location="cpu", weights_only=True))
     plant = build()
     plant.init(os.fsencode(ROOT / "simulation/Inertial.xml"), 1, 1)
     q = np.load(ROOT / "training/data/reset.npy")

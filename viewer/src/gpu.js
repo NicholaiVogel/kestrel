@@ -1,5 +1,9 @@
 import shader from "./infer.wgsl?raw";
+import commandShader from "./drive.wgsl?raw";
 export async function createGpu(meta) {
+  const obsSize = meta.drive ? 100 : 295,
+    outSize = meta.drive ? 116 : 84,
+    inputSize = meta.drive ? 196 : 359;
   const adapter = await navigator.gpu?.requestAdapter({
     powerPreference: "high-performance",
   });
@@ -17,10 +21,13 @@ export async function createGpu(meta) {
       offset,
     ]),
   );
-  const code = shader.replace(/\$(\w+)/g, (_, name) => {
-    if (!(name in map)) throw Error(name);
-    return map[name] + "u";
-  });
+  const code = (meta.drive ? commandShader : shader).replace(
+    /\$(\w+)/g,
+    (_, name) => {
+      if (!(name in map)) throw Error(name);
+      return map[name] + "u";
+    },
+  );
   const module = device.createShaderModule({ code });
   const errors = (await module.getCompilationInfo()).messages.filter(
     (m) => m.type === "error",
@@ -34,9 +41,9 @@ export async function createGpu(meta) {
   const U = GPUBufferUsage,
     alloc = (size, usage) => device.createBuffer({ size, usage });
   const weights = alloc(meta.weights * 4, U.STORAGE | U.COPY_DST),
-    input = alloc(359 * 4, U.STORAGE | U.COPY_DST),
-    result = alloc(84 * 4, U.STORAGE | U.COPY_SRC),
-    staging = alloc(84 * 4, U.COPY_DST | U.MAP_READ);
+    input = alloc(inputSize * 4, U.STORAGE | U.COPY_DST),
+    result = alloc(outSize * 4, U.STORAGE | U.COPY_SRC),
+    staging = alloc(outSize * 4, U.COPY_DST | U.MAP_READ);
   const group = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [weights, input, result].map((buffer, binding) => ({
@@ -44,7 +51,7 @@ export async function createGpu(meta) {
       resource: { buffer },
     })),
   });
-  const data = new Float32Array(359);
+  const data = new Float32Array(inputSize);
   return {
     info: adapter.info?.vendor,
     backend: adapter.info?.isFallbackAdapter ? "WebGPU (software)" : "WebGPU",
@@ -55,7 +62,7 @@ export async function createGpu(meta) {
     async run(obs, memory) {
       if (lost) throw Error("GPU device lost");
       data.set(obs);
-      data.set(memory, 295);
+      data.set(memory, obsSize);
       device.queue.writeBuffer(input, 0, data);
       const enc = device.createCommandEncoder();
       const pass = enc.beginComputePass();
@@ -63,7 +70,7 @@ export async function createGpu(meta) {
       pass.setBindGroup(0, group);
       pass.dispatchWorkgroups(1);
       pass.end();
-      enc.copyBufferToBuffer(result, 0, staging, 0, 84 * 4);
+      enc.copyBufferToBuffer(result, 0, staging, 0, outSize * 4);
       device.queue.submit([enc.finish()]);
       await staging.mapAsync(GPUMapMode.READ);
       const out = new Float32Array(staging.getMappedRange()).slice();

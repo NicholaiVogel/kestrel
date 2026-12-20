@@ -1,6 +1,8 @@
 import { scene } from "./scene.js";
 import { createUI } from "./ui.js";
 
+const drive = new URLSearchParams(location.search).get("drive") === "1";
+let holding = false;
 const surfaces = {
   Lab: 0.83,
   Ice: 0.04,
@@ -16,6 +18,7 @@ const defaults = {
   impulse: 0.05,
 };
 const state = {
+  drive,
   status: "Loading",
   message: "Loading robot…",
   backend: "Initializing",
@@ -51,9 +54,11 @@ const ui = createUI(action),
   worker = new Worker(new URL("./runtime.js", import.meta.url), {
     type: "module",
   });
-const refresh = () => ui.update({ ...state });
+const refresh = () =>
+  ui.update({ ...state, driving: drive && (holding || state.clip === "go") });
 refresh();
 const settings = () => ({
+  velocity: drive && (holding || state.clip === "go") ? 0.1 : 0,
   gravity: state.gravity,
   wind: state.wind,
   friction: state.friction,
@@ -134,7 +139,20 @@ function disturb(value) {
   if (!ready || state.status === "Error") return;
   send("disturb", { value: { ...value, impulse: state.impulse } });
 }
+function throttle(on) {
+  if (!drive || holding === on) return;
+  holding = on;
+  if (ready) send("settings", { settings: settings(), speed: state.speed });
+  refresh();
+}
 function action(key, value) {
+  if (drive && key === "clip") {
+    state.clip = value;
+    holding = false;
+    if (ready) send("settings", { settings: settings(), speed: state.speed });
+    refresh();
+    return;
+  }
   if (key === "view") {
     world?.view();
     return;
@@ -213,6 +231,11 @@ window.addEventListener("keydown", (e) => {
   )
     return;
   if (e.code === "Space" && e.target.closest("button")) return;
+  if (drive && e.code === "KeyW") {
+    e.preventDefault();
+    throttle(true);
+    return;
+  }
   if (e.code === "KeyB") {
     world?.throwBall();
     return;
@@ -229,10 +252,29 @@ window.addEventListener("keydown", (e) => {
     action(key);
   }
 });
+window.addEventListener("keyup", (e) => {
+  if (e.code === "KeyW") throttle(false);
+});
+window.addEventListener("blur", () => throttle(false));
 async function boot() {
   const r = await fetch(base + "lab.json");
   if (!r.ok) throw Error("Lab settings unavailable");
   meta = await r.json();
+  if (drive) {
+    const asset = await fetch(base + "drive/drive.json", { cache: "no-store" });
+    if (!asset.ok || !asset.headers.get("content-type")?.includes("json"))
+      throw Error(
+        "Local command model missing. Run viewer/tools/export_drive.py first.",
+      );
+    Object.assign(meta, await asset.json());
+    meta.checkpoints = [];
+    meta.clips = [
+      { id: "idle", name: "Idle · hold W to walk", ticks: 1 },
+      { id: "go", name: "Walk · 0.10 m/s", ticks: 1 },
+    ];
+    state.clip = "idle";
+    state.checkpoint = null;
+  }
   state.clips = meta.clips;
   state.checkpoints = meta.checkpoints;
   refresh();
