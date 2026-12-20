@@ -13,19 +13,25 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "training/gpu"))
 from arc_net import Arc
 from course import Course, unpack, RATE as COURSE_RATE
+from storm import Storm, restore
 from steering import RATE
 from transitions import Transition
 
 
 @torch.no_grad()
-def export(path, folder, landing=None):
-    model = unpack(torch.load(path, map_location="cpu", weights_only=True))
-    assert isinstance(model, (Transition, Arc, Course))
+def export(path, folder, landing=None, early=False):
+    data = torch.load(path, map_location="cpu", weights_only=True)
+    model = restore(data) if "parent.head.weight" in data else unpack(data)
+    assert isinstance(model, (Transition, Arc, Course, Storm))
     folder.mkdir(exist_ok=True, parents=True)
     arrays = []
     offsets = {}
     start = 0
     for key, tensor in model.state_dict().items():
+        if isinstance(model, Storm):
+            key = (
+                key[7:] if key.startswith("parent.") else key.replace("head.", "storm.")
+            )
         key = key.removeprefix("straight.")
         a = tensor.numpy().astype("<f4").ravel()
         assert np.isfinite(a).all()
@@ -58,19 +64,27 @@ def export(path, folder, landing=None):
         info["yawRate"] = RATE
     if isinstance(model, Course):
         info.update(yawRate=COURSE_RATE, course=True)
+    if isinstance(model, Storm):
+        info.update(yawRate=COURSE_RATE, course=True, storm=True)
+    variant = "storm192" if early else "storm"
+    if early:
+        assert isinstance(model, Storm) and not landing
     if landing:
         params = json.loads(landing.read_text())
-        assert isinstance(model, Course) and params.get("actor", name) == name
+        assert isinstance(model, (Course, Storm)) and params.get("actor", name) == name
         params["actor"] = name
-        (folder / "landing.json").write_text(
-            json.dumps(params, separators=(",", ":")) + "\n"
-        )
+        (
+            folder
+            / ("storm-brake.json" if isinstance(model, Storm) else "landing.json")
+        ).write_text(json.dumps(params, separators=(",", ":")) + "\n")
         info["landing"] = True
-    (folder / "drive.json").write_text(json.dumps(info, indent=2) + "\n")
+    (
+        folder / (variant + ".json" if isinstance(model, Storm) else "drive.json")
+    ).write_text(json.dumps(info, indent=2) + "\n")
     gen = torch.Generator().manual_seed(3167)
     h = torch.zeros(1, 1, 96)
     vectors = []
-    for i in range(12):
+    for i in range(27 if isinstance(model, Storm) else 12):
         x = torch.randn(1, 1, 100, generator=gen)
         x[0, 0, 97:] = torch.tensor([float(i % 2), 0.0, 0.0])
         if isinstance(model, Arc) and i % 2:
@@ -78,10 +92,18 @@ def export(path, folder, landing=None):
         if isinstance(model, Course):
             x[0, 0, 99] = COURSE_RATE * ((i % 3) - 1) if i % 2 else 0
             x = torch.cat((x, torch.randn(1, 1, 1, generator=gen) * 0.4), -1)
+        if isinstance(model, Storm):
+            x[0, 0, 97:] = torch.tensor(
+                [[-0.65, 0.0, 1.0][i // 9], 0.6 * ((i // 3) % 3 - 1), 0.4 * (i % 3 - 1)]
+            )
+            x = torch.cat((x, torch.randn(1, 1, 1, generator=gen) * 0.4), -1)
         y, h = model(x, h)
         expected = np.r_[neutral + scale * y[0, 0].numpy().clip(-1, 1), h[0, 0].numpy()]
         vectors.append([x.flatten().tolist(), expected.tolist()])
-    (folder / "vectors.json").write_text(json.dumps(vectors) + "\n")
+    (
+        folder
+        / (variant + "-vectors.json" if isinstance(model, Storm) else "vectors.json")
+    ).write_text(json.dumps(vectors) + "\n")
     print(name, len(raw), info["source"])
 
 
@@ -90,5 +112,8 @@ if __name__ == "__main__":
     p.add_argument("source", type=Path)
     p.add_argument("--folder", type=Path, default=ROOT / "viewer/public/drive")
     p.add_argument("--landing", type=Path)
+    p.add_argument(
+        "--early", action="store_true", help="Export the 192-update comparison"
+    )
     a = p.parse_args()
-    export(a.source, a.folder, a.landing)
+    export(a.source, a.folder, a.landing, a.early)

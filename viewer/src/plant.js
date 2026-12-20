@@ -199,7 +199,7 @@ export class Plant {
       this.cells[i] = 0;
     }
   }
-  advance(action, { gravity, friction, wind }) {
+  advance(action, { gravity, friction, wind, fx = 0 }) {
     const {
       model: m,
       data: d,
@@ -218,6 +218,7 @@ export class Plant {
     mu[0] = friction;
     for (const pad of this.pads) mu[pad * 3] = friction;
     external.fill(0);
+    external[6] = fx;
     external[7] = wind;
     for (const p of this.pushes) {
       const k = p.body * 6;

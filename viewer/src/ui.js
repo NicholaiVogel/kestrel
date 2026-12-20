@@ -24,10 +24,11 @@ const TOOLS = [
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
 const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
+const stormMode=drivingMode&&new URLSearchParams(location.search).get('model')==='07';
 const KEYS = [
-  ...(drivingMode ? [['W', 'Hold to walk, release to idle'], ['A / D', 'Steer while walking'], ['Stick', 'Push up, then angle left or right']] : []),
+  ...(stormMode ? [['W / S','Forward / reverse'],['A / D','Strafe left / right'],['Q / E','Rotate left / right'],['Sticks','Left: travel, right: turn']] : drivingMode ? [['W', 'Hold to walk, release to idle'], ['A / D', 'Steer while walking'], ['Stick', 'Push up, then angle left or right']] : []),
   ['Space', 'Start, pause or resume'],
-  ['S', 'Stop in place'],
+  ...(!stormMode ? [['S', 'Stop in place']]:[]),
   ['R', 'Reset to rest'],
   ['.', 'Step one tick'],
   ['B', 'Throw a ball'],
@@ -196,7 +197,7 @@ function template() {
       <div class="seg" role="radiogroup" aria-label="Playback speed" data-o="speed">
         ${SPEEDS.map((s) => `<button type="button" role="radio" class="sbtn" data-v="${s}" aria-checked="false" aria-label="${s} times speed">${speedLabel(s)}</button>`).join('')}
       </div>
-      <button type="button" class="tbtn" data-act="stop" aria-label="Stop in place" data-tip="Stop in place  S" data-tip-pos="above-end">${icon('stop')}</button>
+      <button type="button" class="tbtn" data-act="stop" aria-label="Stop in place" data-tip="${stormMode?'Stop simulation':'Stop in place  S'}" data-tip-pos="above-end">${icon('stop')}</button>
     </div>
   </main>
 
@@ -230,6 +231,7 @@ function template() {
 
     <section class="sec" aria-labelledby="h-policy">
       <a class="ghost" href="${drivingMode ? './' : '?drive=1'}" title="Opens a fresh simulation">${drivingMode ? 'Open motion lab' : 'Drive Kestrel'} ↗</a>
+      ${drivingMode ? `<a class="ghost" href="${stormMode?'?drive=1':'?drive=1&model=07'}">${stormMode?'Drive 06':'Storm 07 · experimental'} ↗</a>`:''}
       <header class="sec-head"><h2 id="h-policy">Policy</h2><span class="sec-meta">Checkpoint <span class="mono" data-o="ckpt">-</span></span></header>
       <div class="ticks" role="radiogroup" aria-labelledby="h-policy" data-o="checkpoints"></div>
       <div class="field">
@@ -675,6 +677,13 @@ export function createUI(onAction = () => {}) {
         else if (s.turn) toolHint.textContent = s.turn>0 ? 'Turning left' : 'Turning right';
         else toolHint.textContent = (s.driving ? 'Forward · A / D to steer' : 'Idle · hold W to walk') + (s.course ? ' · Shift-click floor to aim' : '');
       }
+    }
+    if(stormMode) {
+      q('#h-policy').textContent=new URLSearchParams(location.search).get('step')==='192'?'Storm 07 · 192':'Storm 07 · 320';
+      const c=s.trial||s.request||{velocity:0,side:0,turn:0};
+      q('#h-policy + .sec-meta').textContent=`${Math.round(1000*c.velocity)} / ${Math.round(1000*c.side)} mm/s · ${c.turn.toFixed(2)} rad/s`;
+      q('label[for="k-clip"]').textContent='Requested motion · experimental';
+      if(s.tool==='orbit'&&!s.goal) toolHint.textContent=s.braking?'Braking · finishing step':s.trial?`Stress · μ ${(c.friction??s.friction).toFixed(2)} · ${Math.hypot(c.fx||0,c.wind??s.wind).toFixed(2)} N · ${s.clip==='weather'?'manual':'move to override'}`:'W/S forward/back · A/D strafe · Q/E turn';
     }
     // policy
     if (changed('checkpoints', s.checkpoints || [])) {

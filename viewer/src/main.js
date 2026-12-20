@@ -3,6 +3,10 @@ import { createUI } from "./ui.js";
 import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
+import { codes, keys, padAxes } from "./storm.js";
+const storm =
+  drive && new URLSearchParams(location.search).get("model") === "07";
+const bindings = storm ? codes : ["KeyW", "KeyA", "KeyD"];
 const held = new Set();
 let pad = "idle",
   goal = null,
@@ -18,6 +22,21 @@ function setGoal(point) {
   refresh();
 }
 function input() {
+  if (storm) {
+    if (held.size) return keys(held);
+    if (pad !== "idle") return pad;
+    const presets = {
+      go: ["W"],
+      left: ["W", "Q"],
+      right: ["W", "E"],
+      strafeL: ["A"],
+      strafeR: ["D"],
+      pivotL: ["Q"],
+      pivotR: ["E"],
+      back: ["S"],
+    };
+    return keys(new Set((presets[state.clip] || []).map((k) => "Key" + k)));
+  }
   const source = pad === "idle" ? state.clip : pad;
   const walking =
     drive && (held.has("KeyW") || ["go", "left", "right"].includes(source));
@@ -86,11 +105,18 @@ const refresh = () =>
     steer: !!meta?.yawRate,
     course: !!meta?.course,
     landing: !!meta?.brake,
+    request: goal
+      ? { velocity: moving ? 0.1 : 0, side: 0, turn: rotation }
+      : input(),
   });
 refresh();
 const settings = () => ({
   ...input(),
   goal,
+  scenario:
+    storm && ((!held.size && pad === "idle") || state.clip === "weather")
+      ? state.clip
+      : "manual",
   gravity: state.gravity,
   wind: state.wind,
   friction: state.friction,
@@ -151,6 +177,10 @@ worker.onmessage = ({ data: d }) => {
     const f = d.data;
     world.update(f);
     state.braking = !!f.braking;
+    state.trial =
+      f.trial && ["weather", "patch", "mixed", "spam"].includes(state.clip)
+        ? f.trial
+        : null;
     if (goal && f.goal === goal.id) {
       moving = !!f.command;
       rotation = f.turn;
@@ -183,13 +213,9 @@ function disturb(value) {
   send("disturb", { value: { ...value, impulse: state.impulse } });
 }
 function throttle(code, on) {
-  if (
-    !drive ||
-    !["KeyW", "KeyA", "KeyD"].includes(code) ||
-    held.has(code) === on
-  )
-    return;
+  if (!drive || !bindings.includes(code) || held.has(code) === on) return;
   if (on && goal) setGoal(null);
+  if (on && storm && state.clip !== "weather") state.clip = "idle";
   if (on) held.add(code);
   else held.delete(code);
   if (ready) send("settings", { settings: settings(), speed: state.speed });
@@ -198,6 +224,7 @@ function throttle(code, on) {
 function action(key, value) {
   if (drive && key === "clip") {
     state.clip = value;
+    state.trial = null;
     held.clear();
     if (goal) setGoal(null);
     if (ready) send("settings", { settings: settings(), speed: state.speed });
@@ -287,7 +314,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.code === "Space" && e.target.closest("button")) return;
-  if (drive && ["KeyW", "KeyA", "KeyD"].includes(e.code)) {
+  if (drive && bindings.includes(e.code)) {
     e.preventDefault();
     throttle(e.code, true);
     return;
@@ -312,7 +339,17 @@ window.addEventListener("keyup", (e) => {
   throttle(e.code, false);
 });
 function updatePad(next) {
-  if (pad === next) return;
+  if (
+    pad === next ||
+    (storm &&
+      next !== "idle" &&
+      pad !== "idle" &&
+      next.velocity === pad.velocity &&
+      next.turn === pad.turn &&
+      next.side === pad.side)
+  )
+    return;
+  if (storm && next !== "idle" && state.clip !== "weather") state.clip = "idle";
   pad = next;
   if (next !== "idle" && goal) setGoal(null);
   if (ready) send("settings", { settings: settings(), speed: state.speed });
@@ -320,7 +357,14 @@ function updatePad(next) {
 }
 function pollPad() {
   try {
-    updatePad(document.hasFocus() ? readPad(navigator.getGamepads()) : "idle");
+    const pads = navigator.getGamepads();
+    updatePad(
+      document.hasFocus()
+        ? storm
+          ? padAxes(pads) || "idle"
+          : readPad(pads)
+        : "idle",
+    );
   } catch {
     updatePad("idle");
     return;
@@ -343,8 +387,15 @@ async function boot() {
   meta = await r.json();
   if (drive) {
     const version = new URLSearchParams(location.search).get("model");
-    const manifest =
-      version === "04" ? "arc" : version === "05" ? "course05" : "drive";
+    const manifest = storm
+      ? new URLSearchParams(location.search).get("step") === "192"
+        ? "storm192"
+        : "storm"
+      : version === "04"
+        ? "arc"
+        : version === "05"
+          ? "course05"
+          : "drive";
     const asset = await fetch(base + `drive/${manifest}.json`, {
       cache: "no-store",
     });
@@ -353,10 +404,16 @@ async function boot() {
         "The driving model could not be loaded. Reload the page to try again.",
       );
     Object.assign(meta, await asset.json());
-    if (manifest === "drive" && meta.landing) {
-      const gate = await fetch(base + "drive/landing.json", {
-        cache: "no-store",
-      });
+    if (
+      meta.landing &&
+      !(storm && new URLSearchParams(location.search).get("brake") === "off")
+    ) {
+      const gate = await fetch(
+        base + (storm ? "drive/storm-brake.json" : "drive/landing.json"),
+        {
+          cache: "no-store",
+        },
+      );
       if (!gate.ok) throw Error("Missing braking model");
       meta.brake = await gate.json();
       if (meta.brake.actor !== meta.asset)
@@ -371,6 +428,20 @@ async function boot() {
       meta.clips.push(
         { id: "left", name: "Walk · curve left", ticks: 1 },
         { id: "right", name: "Walk · curve right", ticks: 1 },
+      );
+    if (storm)
+      meta.clips.push(
+        ...[
+          ["back", "Request reverse"],
+          ["strafeL", "Request left strafe"],
+          ["strafeR", "Request right strafe"],
+          ["pivotL", "Request left pivot"],
+          ["pivotR", "Request right pivot"],
+          ["spam", "Stress · key spam"],
+          ["patch", "Stress · ice patch"],
+          ["mixed", "Stress · combined"],
+          ["weather", "Manual · gusts + changing grip"],
+        ].map(([id, name]) => ({ id, name, ticks: 1 })),
       );
     state.clip = "idle";
     state.checkpoint = null;

@@ -212,7 +212,7 @@ struct Env {
     }
   }
   void step(double *action, double *metric, double *out, double *state,
-            bool straight_benchmark = true) {
+            bool straight_benchmark = true, const double *weather = nullptr) {
     double t = j * .02, curx = d->qpos[0], halt = 0;
     A z{};
     double low[2] = {1, 1}, high[2] = {}, maxload[2] = {},
@@ -239,7 +239,14 @@ struct Env {
     double maxF = 0;
     double before[46];
     double aa[3] = {};
-    if (t >= cfg[10] && t < cfg[10] + .06) {
+    // Optional [grip, Fx, Fy] set once per control tick. Ground and both sole
+    // patches change together. Never reset contacts, pose, filters or heat.
+    if (weather) {
+      m->geom_friction[0] = weather[0];
+      for (int pad : pads) m->geom_friction[3 * pad] = weather[0];
+      aa[0] = weather[1];
+      aa[1] = weather[2];
+    } else if (t >= cfg[10] && t < cfg[10] + .06) {
       aa[1] = cfg[11];
       aa[0] = cfg[17];
     }
@@ -508,6 +515,13 @@ extern "C" void tick_continuous(double *action, double *metric, double *out,
   for (int i = 0; i < n; i++)
     E[i].step(action + i * 20, metric + i * NM, out + i * NO,
               state + 369 * i, false);
+}
+extern "C" void tick_weather(double *action, double *metric, double *out,
+                             double *state, double *weather, int n) {
+#pragma omp parallel for num_threads(min(simulation_threads, n)) schedule(dynamic, 2) if (n > 2)
+  for (int i = 0; i < n; i++)
+    E[i].step(action + i * 20, metric + i * NM, out + i * NO,
+              state + 369 * i, false, weather + 3 * i);
 }
 extern "C" void selected(int *ids, double *params, double *q, double *v,
                          double *out, int n) {

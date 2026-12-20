@@ -29,7 +29,13 @@ class Observe(nn.Module):
 
 def collect(source, out, seed):
     rng = np.random.default_rng(seed)
-    actor = decode(load(source))
+    state = load(source)
+    if "parent.head.weight" in state:
+        from storm import restore
+
+        actor = restore(state)
+    else:
+        actor = decode(state)
     torch.set_num_threads(1)
     p = build()
     n = 48
@@ -123,12 +129,16 @@ class Handoff(nn.Module):
         if self.age is None:
             self.age = torch.full((x.shape[1],), -1, dtype=torch.long)
         speed = x[0, :, 97]
+        # Do not turn strafe, reverse, or a stationary yaw request into forward travel.
+        pure_idle = (x[0, :, 97:100] == 0).all(-1)
+        self.age = torch.where(pure_idle | (speed > 0), self.age, -1)
         p = self.policy
         if ((speed == 0) & (self.age >= 0)).any():
             prob = confidence(x[0], p)
         else:
             prob = torch.ones_like(speed)
         v, self.age = decision(speed, self.age, prob, p["threshold"], p["limit"])
+        self.age = torch.where(speed < 0, -1, self.age)
         self.delays.append((v != speed).numpy())
         obs = x.clone()
         obs[0, :, 97] = v

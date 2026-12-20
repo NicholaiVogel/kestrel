@@ -14,15 +14,26 @@ sys.path.insert(0, str(ROOT / "training/gpu"))
 from arc_net import Arc
 from command_net import Actor
 from course import Course
+from storm import Storm
 from transitions import Transition
 
 
-def recover(output, parent=False, arc=False, course05=False):
+def recover(output, parent=False, arc=False, course05=False, storm=False, early=False):
     folder = ROOT / "viewer/public/drive"
     meta = json.loads(
         (
             folder
-            / ("arc.json" if arc else "course05.json" if course05 else "drive.json")
+            / (
+                "storm192.json"
+                if early
+                else "storm.json"
+                if storm
+                else "arc.json"
+                if arc
+                else "course05.json"
+                if course05
+                else "drive.json"
+            )
         ).read_text()
     )
     raw = (folder / meta["asset"]).read_bytes()
@@ -33,8 +44,15 @@ def recover(output, parent=False, arc=False, course05=False):
     actor = Arc(Transition(Actor()))
     if meta.get("course"):
         actor = Course(actor)
+    if storm:
+        assert not parent
+        actor = Storm(actor)
     state = actor.state_dict()
     for key, val in state.items():
+        if storm:
+            key = (
+                key[7:] if key.startswith("parent.") else key.replace("head.", "storm.")
+            )
         start, n = meta["offsets"][key.removeprefix("straight.")]
         assert val.numel() == n
         val.copy_(torch.from_numpy(data[start : start + n].copy()).reshape_as(val))
@@ -51,5 +69,7 @@ if __name__ == "__main__":
     group = p.add_mutually_exclusive_group()
     group.add_argument("--arc", action="store_true", help="Use Command 04")
     group.add_argument("--course05", action="store_true", help="Use Command 05")
+    group.add_argument("--storm", action="store_true")
+    group.add_argument("--early", action="store_true", help="Restore Storm 192")
     a = p.parse_args()
-    recover(a.output, a.parent, a.arc, a.course05)
+    recover(a.output, a.parent, a.arc, a.course05, a.storm or a.early, a.early)

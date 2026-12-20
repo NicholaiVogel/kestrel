@@ -1,6 +1,6 @@
 # Train Sense
 
-For clip-free driving, steering and target tests, see [Command 06](COMMAND06.md).
+For clip-free driving, steering and target tests, see [Command 06](COMMAND06.md). For randomized commands, changing traction and pushes, see [Storm 07](COMMAND07.md).
 
 The controller encodes four motion samples plus intent, joint and body tokens. Three passes through a shared attention block feed a 64-state GRU. The network emits all 20 targets. No footstep plan or balance controller runs alongside it.
 

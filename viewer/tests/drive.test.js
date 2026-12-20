@@ -7,6 +7,8 @@ for (const [manifest, vectors] of [
   ["drive", "vectors"],
   ["arc", "arc-vectors"],
   ["course05", "course05-vectors"],
+  ["storm", "storm-vectors"],
+  ["storm192", "storm192-vectors"],
 ]) {
   const file = `public/drive/${manifest}.json`;
   test(`${manifest}: CPU and Torch agree across intermittent velocity inputs`, () => {

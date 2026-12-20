@@ -3,6 +3,7 @@ import wasm from "@mujoco/mujoco/mujoco.wasm?url";
 import { commandActor, feedback } from "./drive.js";
 import { cpuActor } from "./policy.js";
 import { handoff } from "./landing.js";
+import { stress } from "./storm.js";
 import { aim } from "./aim.js";
 import { Plant } from "./plant.js";
 import { createGpu } from "./gpu.js";
@@ -25,9 +26,26 @@ let timer,
   releaseAge = -1,
   releaseEpoch = 0,
   parked = null;
+let trialStart = 0;
+function trial() {
+  return meta.storm
+    ? stress(plant.tick - trialStart, settings.scenario, {
+        velocity,
+        side: settings.side || 0,
+        turn: settings.turn || 0,
+      })
+    : null;
+}
 function request() {
   const g = settings.goal;
-  if (!g) return { velocity, turn: settings.turn || 0 };
+  if (!g)
+    return (
+      trial() || {
+        velocity,
+        side: settings.side || 0,
+        turn: settings.turn || 0,
+      }
+    );
   if (parked === g.id) return { velocity: 0, turn: 0 };
   return aim(g.point, plant.w.qpos, targetYaw);
 }
@@ -38,6 +56,7 @@ function sense(command = request()) {
         command.velocity,
         command.turn,
         meta.course ? targetYaw : undefined,
+        command.side || 0,
       )
     : plant.observation(clip, clipStart);
 }
@@ -55,6 +74,10 @@ function frame() {
   if (meta.drive) {
     const cmd = request();
     data.command = cmd.velocity;
+    if (meta.storm) {
+      data.side = cmd.side || 0;
+      data.trial = trial();
+    }
     data.braking = releaseAge > 0;
     data.turn = cmd.turn;
     if (settings.goal) data.goal = settings.goal.id;
@@ -79,6 +102,7 @@ function stop() {
 function reset() {
   stop();
   plant.reset();
+  trialStart = 0;
   targetYaw = 0;
   releaseAge = -1;
   parked = null;
@@ -120,7 +144,7 @@ async function pump() {
     if (s !== sequence || !running) return;
     if (!action.every(Number.isFinite)) throw Error("Non-finite motor output");
     mem.set(action.subarray(20));
-    plant.advance(action, settings);
+    plant.advance(action, meta.storm ? { ...settings, ...cmd } : settings);
     if (ticket === releaseEpoch) releaseAge = plant.fallen ? -1 : age;
     // Commit only the command actually consumed, never a cancelled GPU readback.
     if (meta.course) targetYaw += 0.02 * obs[99];
@@ -225,6 +249,7 @@ onmessage = ({ data: d }) => {
       releaseAge = -1;
       break;
     case "settings":
+      if (d.settings.scenario !== settings.scenario) trialStart = plant.tick;
       settings = d.settings;
       velocity = d.settings.velocity || 0;
       speed = d.speed;

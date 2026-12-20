@@ -12,6 +12,7 @@ export function confidence(x, p) {
 export function handoff(obs, age, policy, bypass = false) {
   if (!policy || bypass) return -1;
   if (obs[97] > 0) return 0;
+  if (obs[97] < 0 || obs[98] !== 0 || obs[99] !== 0) return -1;
   if (
     age < 0 ||
     age >= Math.min(16, policy.limit) ||

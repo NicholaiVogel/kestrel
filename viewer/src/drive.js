@@ -1,6 +1,6 @@
 // Command-only inference. No animation samples, phase or privileged position.
 const vec = (n) => new Float32Array(n);
-export function feedback(plant, velocity, yaw = 0, target) {
+export function feedback(plant, velocity, yaw = 0, target, side = 0) {
   const s = vec(target === undefined ? 100 : 101),
     { qpos, qvel } = plant.w;
   for (let i = 0; i < 20; i++) {
@@ -22,6 +22,7 @@ export function feedback(plant, velocity, yaw = 0, target) {
   }
   for (let i = 0; i < 8; i++) s[89 + i] = plant.pressure[i] * 0.45;
   s[97] = velocity * 10;
+  s[98] = 10 * side;
   s[99] = yaw;
   if (target !== undefined) {
     const diff =
@@ -53,9 +54,19 @@ export function commandActor(meta, weights) {
   }
   return (x, memory) => {
     const error = x[100];
-    const yaw = meta.yawRate ? x[99] / meta.yawRate : 0;
+    const original = x;
+    const yaw = meta.yawRate
+      ? (meta.storm ? Math.max(-0.12, Math.min(0.12, x[99])) : x[99]) /
+        meta.yawRate
+      : 0;
     if (meta.yawRate) {
       x = x.slice(0, 100);
+      if (meta.storm) {
+        x[97] = Number(
+          Math.abs(x[97]) + Math.abs(x[98]) + Math.abs(x[99]) > 0.001,
+        );
+        x[98] = 0;
+      }
       x[99] = 0;
     }
     const z = layer("core.encoder.2", layer("core.encoder.0", x));
@@ -106,6 +117,18 @@ export function commandActor(meta, weights) {
             Math.abs(yaw) *
             (weights[off] + z[1] * weights[off + 1] + z[2] * weights[off + 2]);
         }
+    }
+    if (meta.storm) {
+      const f = vec(217);
+      f.set(original);
+      f[97] *= 2;
+      f[98] *= 3;
+      f[99] *= 5;
+      f[100] = Math.tanh(f[100]) * 3;
+      f.set(h, 101);
+      f.set(y, 197);
+      const r = layer("storm.4", layer("storm.2", layer("storm.0", f)), false);
+      for (let i = 0; i < 20; i++) y[i] += r[i];
     }
     for (let i = 0; i < 20; i++)
       result[i] = w.neutral[i] + w.scale[i] * Math.max(-1, Math.min(1, y[i]));
