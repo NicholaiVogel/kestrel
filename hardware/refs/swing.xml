@@ -1,0 +1,85 @@
+<mujoco model="Swing S1 / left arm dynamometer">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <option timestep=".001" integrator="implicitfast" tolerance="1e-10" />
+  <asset>
+    <mesh name="P-MG" file="../cad/reference/P-MG.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-near" file="../cad/reference/P-near.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-far" file="../cad/reference/P-far.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="pilot" file="../cad/reference/pilot.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="50-clevis" file="../cad/fit/50-clevis.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="57-clavicle" file="../cad/fit/57-clavicle.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-horn" file="../cad/reference/P-horn.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-spline" file="../cad/reference/P-spline.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-key" file="../cad/reference/P-key.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-MG" file="../cad/reference/R-MG.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-near" file="../cad/reference/R-near.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-far" file="../cad/reference/R-far.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="51-swivel" file="../cad/fit/51-swivel.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="54-mantle" file="../cad/fit/54-mantle.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-horn" file="../cad/reference/R-horn.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-spline" file="../cad/reference/R-spline.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-key" file="../cad/reference/R-key.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="E-MG" file="../cad/reference/E-MG.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="E-near" file="../cad/reference/E-near.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="E-far" file="../cad/reference/E-far.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="58-baffle" file="../cad/fit/58-baffle.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="52-humerus" file="../cad/fit/52-humerus.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="E-horn" file="../cad/reference/E-horn.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="E-spline" file="../cad/reference/E-spline.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="E-key" file="../cad/reference/E-key.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="53-radius" file="../cad/fit/53-radius.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="56-hand" file="../cad/fit/56-hand.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="55-vambrace" file="../cad/fit/55-vambrace.stl" scale=".001 .001 .001" inertia="shell" />
+  </asset>
+  <worldbody>
+    <light pos=".22 .42 .33" dir="-.4 -.7 -.5" />
+    <body name="base">
+      <geom name="P-MG" type="mesh" mesh="P-MG" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+      <geom name="P-near" type="mesh" mesh="P-near" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+      <geom name="P-far" type="mesh" mesh="P-far" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+      <geom name="pilot" type="mesh" mesh="pilot" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+      <geom name="50-clevis" type="mesh" mesh="50-clevis" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+      <geom name="57-clavicle" type="mesh" mesh="57-clavicle" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+      <inertial pos="0.0004828778073175 0.03757874794194 0.06795278955949" mass="0.0185304" fullinertia="2.074419081713e-06 1.528240701437e-06 1.287348011443e-06 1.437951230039e-08 -2.108809807522e-08 1.21709221573e-08" />
+      <body name="swing">
+        <geom name="P-horn" type="mesh" mesh="P-horn" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+        <geom name="P-spline" type="mesh" mesh="P-spline" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="P-key" type="mesh" mesh="P-key" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="R-MG" type="mesh" mesh="R-MG" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+        <geom name="R-near" type="mesh" mesh="R-near" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="R-far" type="mesh" mesh="R-far" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="51-swivel" type="mesh" mesh="51-swivel" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+        <geom name="54-mantle" type="mesh" mesh="54-mantle" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+        <inertial pos="-0.003220097998528 0.06708909782515 0.07068044933196" mass="0.024234199999999997" fullinertia="3.157285385071e-06 4.332120735191e-06 3.18311220409e-06 6.069677221611e-08 -3.370777126101e-07 3.0010895817e-07" />
+        <joint name="swing" axis="-0 -1 -0" pos="0 0.068 0.073" range="-0.9599310885969 1.308996938996" armature=".000018" damping=".001" frictionloss=".0008" />
+        <body name="upper">
+          <geom name="R-horn" type="mesh" mesh="R-horn" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+          <geom name="R-spline" type="mesh" mesh="R-spline" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="R-key" type="mesh" mesh="R-key" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="E-MG" type="mesh" mesh="E-MG" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+          <geom name="E-near" type="mesh" mesh="E-near" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="E-far" type="mesh" mesh="E-far" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="58-baffle" type="mesh" mesh="58-baffle" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+          <geom name="52-humerus" type="mesh" mesh="52-humerus" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+          <inertial pos="0.00239430442281 0.06659923434898 0.03571903678705" mass="0.0204057" fullinertia="4.501886959144e-06 4.499519366078e-06 1.509370769608e-06 -1.764832718765e-08 -9.668660655537e-07 -5.144777924948e-08" />
+          <joint name="upper" axis="1 0 0" pos="0 0.068 0.073" range="-0.08726646259972 1.256637061436" armature=".000018" damping=".001" frictionloss=".0008" />
+          <body name="lower">
+            <geom name="E-horn" type="mesh" mesh="E-horn" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+            <geom name="E-spline" type="mesh" mesh="E-spline" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="E-key" type="mesh" mesh="E-key" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="53-radius" type="mesh" mesh="53-radius" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+            <geom name="56-hand" type="mesh" mesh="56-hand" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+            <geom name="55-vambrace" type="mesh" mesh="55-vambrace" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+            <inertial pos="-9.021762460266e-05 0.08004005346924 -0.001078553029203" mass="0.009895500000000002" fullinertia="3.878683832554e-06 3.947018066187e-06 6.824013303667e-07 7.18767380331e-08 3.160723571998e-07 -7.212390887718e-07" />
+            <joint name="lower" axis="-0 -1 -0" pos="0 0.068 0.026" range="-0.05235987755983 1.954768762234" armature=".000018" damping=".001" frictionloss=".0008" />
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="drive_swing" joint="swing" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_upper" joint="upper" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_lower" joint="lower" ctrllimited="true" ctrlrange="-.14 .14" />
+  </actuator>
+</mujoco>

@@ -1,0 +1,42 @@
+"""Launch a resumable research stage. Fail closed on errors or no progress."""
+
+from pathlib import Path
+import argparse
+import json
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+STAGES = {
+    "pretrain": ("supervised", ["sim/sense_train.py"]),
+    "rl": ("sense", ["gpu/paired.py", "sense", "255"]),
+    "extend": ("sense250", ["gpu/scale_sense.py", "36"]),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", choices=STAGES)
+    parser.add_argument("--one-slice", action="store_true")
+    args = parser.parse_args()
+    name, command = STAGES[args.stage]
+    file = ROOT / "runs" / name / "status.json"
+
+    def status():
+        row = json.loads(file.read_text()) if file.exists() else {}
+        return row.get("i", row.get("iterations", 0)), row.get("done", False)
+
+    previous, done = status()
+    while not done:
+        subprocess.run([sys.executable, *command], cwd=ROOT, check=True)
+        current, done = status()
+        if current <= previous:
+            raise RuntimeError("No committed progress")
+        previous = current
+        if args.one_slice:
+            break
+    print(name, previous, "complete" if done else "checkpointed")
+
+
+if __name__ == "__main__":
+    main()

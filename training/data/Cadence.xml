@@ -1,0 +1,222 @@
+<mujoco model="Kestrel Atlas 01">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <option timestep=".001" integrator="implicitfast" solver="Newton" iterations="40" tolerance="1e-10" cone="elliptic" impratio="5" />
+  <worldbody>
+    <body name="root" pos="0 0 .1848">
+      <freejoint name="pelvis" />
+      <inertial pos="-0.008886377491177 0.0002643638660531 0.05289514229732" mass="0.2368519000000001" fullinertia="0.0002055874165481 0.0003849609243028 0.0003230169971508 1.50364372964e-06 -7.172458736483e-05 1.070777281531e-06" />
+      <geom type="box" name="root-hull" pos="-0.004 0 0.042" size="0.039 0.027 0.034" contype="16" conaffinity="7" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+      <body name="Rleg_bridge" pos="0 -0.026 0">
+        <inertial pos="-0.005294737404455 0.01400000020919 0.05680943513003" mass="0.013941799999999999" fullinertia="8.037925223224e-07 1.390299694988e-06 9.147828638315e-07 7.72577962693e-16 3.408156210074e-08 -2.765568144058e-15" />
+        <body name="Rleg_turn">
+          <inertial pos="-0.001149683978333 -0.003361173839152 0.02851163037671" mass="0.0190034" fullinertia="2.266594851916e-06 1.328940014948e-06 2.512886701611e-06 -1.604694856564e-07 -6.290834039811e-08 -3.898662528318e-07" />
+          <joint name="Rleg_turn" pos="0 0.014 0.056" type="hinge" axis="0 0 1" damping=".001" frictionloss=".0008" armature=".000018" />
+          <body name="Rleg_swing">
+            <inertial pos="0.008824287887446 0.01128307212401 0.01569712087684" mass="0.004045" fullinertia="8.064898800097e-07 8.33081832223e-07 5.04518843617e-07 1.709287784908e-07 -3.560002605089e-07 2.490433089031e-07" />
+            <joint name="Rleg_swing" pos="0 0 0.027" type="hinge" axis="1 0 0" damping=".001" frictionloss=".0008" armature=".000018" />
+            <body name="Rleg_thigh">
+              <inertial pos="-0.001963236179333 -0.001838935022616 -0.0265633371945" mass="0.0456606" fullinertia="3.200518455497e-05 3.19669014394e-05 3.689300284789e-06 -1.370591398488e-08 2.359302096317e-06 4.581231097327e-07" />
+              <joint name="Rleg_thigh" pos="0 0 0" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+              <body name="Rleg_rotor">
+                <inertial pos="0.002469153072961 0.01346758346578 -0.03510605545035" mass="0.0010302" fullinertia="1.311930806811e-08 2.432307951177e-08 1.912562133707e-08 -4.06885019042e-09 -9.24276572373e-09 -2.956192753553e-09" />
+                <joint name="Rleg_rotor" pos="0 0 -0.0369" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+              </body>
+              <body name="Rleg_shin">
+                <inertial pos="-0.003115157102384 0.0004640439307637 -0.1202559238059" mass="0.0453008" fullinertia="1.501931744279e-05 1.540842028325e-05 4.596561994144e-06 -9.028872839398e-08 -5.539446994394e-07 4.972779519593e-07" />
+                <joint name="Rleg_shin" pos="0 0 -0.0849" type="hinge" axis="0 1 0" damping=".00055" frictionloss=".0004" />
+                <body name="Rleg_rod">
+                  <inertial pos="0.008090169923673 0.01554799167507 -0.05898896394099" mass="0.0012536000000000001" fullinertia="3.365805340892e-07 3.39557381342e-07 4.644385704682e-09 -1.023171309629e-17 3.218822912486e-16 2.460916477852e-09" />
+                  <joint name="Rleg_rod" pos="0.008090169943749 0 -0.07902214747708" type="hinge" axis="0 1 0" damping=".00055" frictionloss=".0004" />
+                </body>
+                <body name="Rleg_hornA">
+                  <inertial pos="-0.002553462054714 -0.01492087211756 -0.1319000004608" mass="0.0011090000000000002" fullinertia="9.463651453861e-09 2.798519526082e-08 3.244819107277e-08 -8.706835642614e-09 -3.266198630259e-15 -1.21122850018e-15" />
+                  <joint name="Rleg_hornA" pos="0.001 -0.019 -0.1319" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+                </body>
+                <body name="Rleg_hornB">
+                  <inertial pos="-0.002553463527324 0.01492087214183 -0.1149000001017" mass="0.0011090000000000002" fullinertia="9.463649842689e-09 2.798519594248e-08 3.244818993439e-08 8.706831865652e-09 1.965722220322e-15 -8.077369993409e-17" />
+                  <joint name="Rleg_hornB" pos="0.001 0.019 -0.1149" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+                </body>
+                <body name="Rleg_cross">
+                  <inertial pos="5.878326326359e-20 0 -0.1659000002488" mass="0.0033086172804511127" fullinertia="1.286947452756e-07 4.980865483117e-08 1.53964372568e-07 -5.962360335349e-27 3.195031545556e-25 2.21393122797e-25" />
+                  <joint name="Rleg_cross" pos="0 0 -0.1659" type="hinge" axis="0 1 0" damping=".00055" frictionloss=".0004" />
+                  <body name="Rleg_shoe">
+                    <inertial pos="0.005733655136756 2.164691300222e-11 -0.1793063768447" mass="0.008456" fullinertia="6.523070172396e-07 2.578390648168e-06 2.739817462217e-06 2.189450311056e-15 3.141424320545e-07 -4.711273182481e-16" />
+                    <joint name="Rleg_shoe" pos="0 0 -0.1659" type="hinge" axis="1 0 0" damping=".00055" frictionloss=".0004" />
+                    <body name="Rleg_tieA">
+                      <inertial pos="-0.00935032602225 -0.01628046696481 -0.1509856872563" mass="0.00040970000000000004" fullinertia="1.049366729536e-07 1.027194984503e-07 3.537111100875e-09 2.888594908509e-10 -1.863652814689e-09 1.573631009524e-08" />
+                      <joint name="Rleg_tieA" pos="-0.0097 -0.0131 -0.17" type="ball" armature=".00000001" damping=".000002" stiffness=".00012" />
+                      <geom name="R_Acup" type="sphere" pos="-0.009 -0.019 -0.1319" size="0.00304" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+                      <geom name="R_Aheel" type="sphere" pos="-0.0097 -0.0131 -0.17" size="0.00304" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+                      <geom name="R_Abar" type="capsule" fromto="-0.0097 -0.0131 -0.17 -0.009 -0.019 -0.1319" size=".00095" density="0" contype="32" conaffinity="64" />
+                    </body>
+                    <body name="Rleg_tieB">
+                      <inertial pos="-0.009350129234375 0.01624082325966 -0.1424704305748" mass="0.0004979" fullinertia="2.373148980512e-07 2.34854478967e-07 3.827009857972e-09 -3.17798491133e-10 -2.966763989501e-09 -2.502489268357e-08" />
+                      <joint name="Rleg_tieB" pos="-0.0097 0.0131 -0.17" type="ball" armature=".00000001" damping=".000002" stiffness=".00012" />
+                      <geom name="R_Bcup" type="sphere" pos="-0.009 0.019 -0.1149" size="0.00304" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+                      <geom name="R_Bheel" type="sphere" pos="-0.0097 0.0131 -0.17" size="0.00304" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+                      <geom name="R_Bbar" type="capsule" fromto="-0.0097 0.0131 -0.17 -0.009 0.019 -0.1149" size=".00095" density="0" contype="32" conaffinity="64" />
+                    </body>
+                    <geom type="box" name="Rleg_shoe-hull" pos="0.011 0 -0.1766" size="0.0278 0.0107 0.00615" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                    <geom type="box" name="R_heel" pos="-0.0025 0 -0.18376" size="0.014 0.0101 0.00104" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                    <geom type="box" name="R_toe" pos="0.0246 0 -0.18376" size="0.01305 0.0101 0.00104" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                    <geom name="R_deck" type="box" pos="0.011 0 -0.1819" size="0.0301 0.0118 0.00285" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+                  </body>
+                  <geom name="R_axle" type="capsule" pos="0 0 -0.1659" size="0.00155 0.0101" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" quat=".707106781 .707106781 0 0" />
+                  <geom name="R_ring-1" type="cylinder" pos="0 -0.00976 -0.1659" size="0.0039 0.00058" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" quat=".707106781 .707106781 0 0" />
+                  <geom name="R_ring1" type="cylinder" pos="0 0.00976 -0.1659" size="0.0039 0.00058" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" quat=".707106781 .707106781 0 0" />
+                </body>
+                <geom type="box" name="Rleg_shin-hull" pos="-0.005 0 -0.122" size="0.0125 0.011 0.034" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                <geom name="R_Acase" type="box" pos="-0.0045 0.00195 -0.1319" size="0.0162 0.0127 0.0061" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+                <geom name="R_Bcase" type="box" pos="-0.0045 -0.00195 -0.1149" size="0.0162 0.0127 0.0061" density="0" contype="32" conaffinity="64" rgba=".9 .3 .1 .65" />
+              </body>
+              <geom type="box" name="Rleg_thigh-hull" pos="-0.003 -0.003 -0.038" size="0.0095 0.011 0.038" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Lleg_bridge" pos="0 0.026 0">
+        <inertial pos="-0.005294737404455 -0.01400000020919 0.05680943513003" mass="0.013941799999999999" fullinertia="8.037925223224e-07 1.390299694988e-06 9.147828638315e-07 -7.725779493536e-16 3.408156210074e-08 2.765568144081e-15" />
+        <body name="Lleg_turn">
+          <inertial pos="-0.001149683978333 0.003361173839152 0.02851163037671" mass="0.0190034" fullinertia="2.266594851916e-06 1.328940014948e-06 2.512886701611e-06 1.604694856564e-07 -6.290834039811e-08 3.898662528318e-07" />
+          <joint name="Lleg_turn" pos="0 -0.014 0.056" type="hinge" axis="-0 0 -1" damping=".001" frictionloss=".0008" armature=".000018" />
+          <body name="Lleg_swing">
+            <inertial pos="0.008824287887446 -0.01128307212401 0.01569712087684" mass="0.004045" fullinertia="8.064898800097e-07 8.33081832223e-07 5.04518843617e-07 -1.709287784908e-07 -3.560002605089e-07 -2.490433089031e-07" />
+            <joint name="Lleg_swing" pos="0 -0 0.027" type="hinge" axis="-1 0 -0" damping=".001" frictionloss=".0008" armature=".000018" />
+            <body name="Lleg_thigh">
+              <inertial pos="-0.001963236179333 0.001838935022616 -0.0265633371945" mass="0.0456606" fullinertia="3.200518455497e-05 3.19669014394e-05 3.689300284789e-06 1.370591398488e-08 2.359302096317e-06 -4.581231097327e-07" />
+              <joint name="Lleg_thigh" pos="0 -0 0" type="hinge" axis="-0 1 -0" damping=".001" frictionloss=".0008" armature=".000018" />
+              <body name="Lleg_rotor">
+                <inertial pos="0.002469153072961 -0.01346758346578 -0.03510605545035" mass="0.0010302" fullinertia="1.311930806811e-08 2.432307951177e-08 1.912562133707e-08 4.06885019042e-09 -9.24276572373e-09 2.956192753553e-09" />
+                <joint name="Lleg_rotor" pos="0 -0 -0.0369" type="hinge" axis="-0 1 -0" damping=".001" frictionloss=".0008" armature=".000018" />
+              </body>
+              <body name="Lleg_shin">
+                <inertial pos="-0.003115157102384 -0.0004640439307637 -0.1202559238059" mass="0.0453008" fullinertia="1.501931744279e-05 1.540842028325e-05 4.596561994144e-06 9.028872839398e-08 -5.539446994394e-07 -4.972779519593e-07" />
+                <joint name="Lleg_shin" pos="0 -0 -0.0849" type="hinge" axis="-0 1 -0" damping=".00055" frictionloss=".0004" />
+                <body name="Lleg_rod">
+                  <inertial pos="0.008090169923673 -0.01554799167507 -0.05898896394099" mass="0.0012536000000000001" fullinertia="3.365805340892e-07 3.39557381342e-07 4.644385704682e-09 1.023171309584e-17 3.218822905717e-16 -2.460916477852e-09" />
+                  <joint name="Lleg_rod" pos="0.008090169943749 -0 -0.07902214747708" type="hinge" axis="-0 1 -0" damping=".00055" frictionloss=".0004" />
+                </body>
+                <body name="Lleg_hornA">
+                  <inertial pos="-0.002553462054714 0.01492087211756 -0.1319000004608" mass="0.0011090000000000002" fullinertia="9.463651453861e-09 2.798519526082e-08 3.244819107277e-08 8.706835642614e-09 -3.266198630257e-15 1.211228500192e-15" />
+                  <joint name="Lleg_hornA" pos="0.001 0.019 -0.1319" type="hinge" axis="-0 1 -0" damping=".001" frictionloss=".0008" armature=".000018" />
+                </body>
+                <body name="Lleg_hornB">
+                  <inertial pos="-0.002553463527324 -0.01492087214183 -0.1149000001017" mass="0.0011090000000000002" fullinertia="9.463649842689e-09 2.798519594248e-08 3.244818993439e-08 -8.706831865652e-09 1.965722220319e-15 8.077369996259e-17" />
+                  <joint name="Lleg_hornB" pos="0.001 -0.019 -0.1149" type="hinge" axis="-0 1 -0" damping=".001" frictionloss=".0008" armature=".000018" />
+                </body>
+                <body name="Lleg_cross">
+                  <inertial pos="5.878326326359e-20 0 -0.1659000002488" mass="0.0033086172804511127" fullinertia="1.286947452756e-07 4.980865483117e-08 1.53964372568e-07 8.503371236382e-26 3.266873270261e-25 2.328589202315e-26" />
+                  <joint name="Lleg_cross" pos="0 -0 -0.1659" type="hinge" axis="-0 1 -0" damping=".00055" frictionloss=".0004" />
+                  <body name="Lleg_shoe">
+                    <inertial pos="0.005733655136756 -2.16469133587e-11 -0.1793063768447" mass="0.008456" fullinertia="6.523070172396e-07 2.578390648168e-06 2.739817462217e-06 -2.189450290744e-15 3.141424320545e-07 4.711273338362e-16" />
+                    <joint name="Lleg_shoe" pos="0 -0 -0.1659" type="hinge" axis="-1 0 -0" damping=".00055" frictionloss=".0004" />
+                    <body name="Lleg_tieA">
+                      <inertial pos="-0.00935032602225 0.01628046696481 -0.1509856872563" mass="0.00040970000000000004" fullinertia="1.049366729536e-07 1.027194984503e-07 3.537111100875e-09 -2.888594908509e-10 -1.863652814689e-09 -1.573631009524e-08" />
+                      <joint name="Lleg_tieA" pos="-0.0097 0.0131 -0.17" type="ball" armature=".00000001" damping=".000002" stiffness=".00012" />
+                      <geom name="L_Acup" type="sphere" pos="-0.009 0.019 -0.1319" size="0.00304" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+                      <geom name="L_Aheel" type="sphere" pos="-0.0097 0.0131 -0.17" size="0.00304" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+                      <geom name="L_Abar" type="capsule" fromto="-0.0097 0.0131 -0.17 -0.009 0.019 -0.1319" size=".00095" density="0" contype="64" conaffinity="32" />
+                    </body>
+                    <body name="Lleg_tieB">
+                      <inertial pos="-0.009350129234375 -0.01624082325966 -0.1424704305748" mass="0.0004979" fullinertia="2.373148980512e-07 2.34854478967e-07 3.827009857972e-09 3.17798491133e-10 -2.966763989501e-09 2.502489268357e-08" />
+                      <joint name="Lleg_tieB" pos="-0.0097 -0.0131 -0.17" type="ball" armature=".00000001" damping=".000002" stiffness=".00012" />
+                      <geom name="L_Bcup" type="sphere" pos="-0.009 -0.019 -0.1149" size="0.00304" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+                      <geom name="L_Bheel" type="sphere" pos="-0.0097 -0.0131 -0.17" size="0.00304" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+                      <geom name="L_Bbar" type="capsule" fromto="-0.0097 -0.0131 -0.17 -0.009 -0.019 -0.1149" size=".00095" density="0" contype="64" conaffinity="32" />
+                    </body>
+                    <geom type="box" name="Lleg_shoe-hull" pos="0.011 0 -0.1766" size="0.0278 0.0107 0.00615" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                    <geom type="box" name="L_heel" pos="-0.0025 0 -0.18376" size="0.014 0.0101 0.00104" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                    <geom type="box" name="L_toe" pos="0.0246 0 -0.18376" size="0.01305 0.0101 0.00104" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                    <geom name="L_deck" type="box" pos="0.011 0 -0.1819" size="0.0301 0.0118 0.00285" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+                  </body>
+                  <geom name="L_axle" type="capsule" pos="0 0 -0.1659" size="0.00155 0.0101" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" quat=".707106781 .707106781 0 0" />
+                  <geom name="L_ring-1" type="cylinder" pos="0 -0.00976 -0.1659" size="0.0039 0.00058" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" quat=".707106781 .707106781 0 0" />
+                  <geom name="L_ring1" type="cylinder" pos="0 0.00976 -0.1659" size="0.0039 0.00058" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" quat=".707106781 .707106781 0 0" />
+                </body>
+                <geom type="box" name="Lleg_shin-hull" pos="-0.005 0 -0.122" size="0.0125 0.011 0.034" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+                <geom name="L_Acase" type="box" pos="-0.0045 -0.00195 -0.1319" size="0.0162 0.0127 0.0061" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+                <geom name="L_Bcase" type="box" pos="-0.0045 0.00195 -0.1149" size="0.0162 0.0127 0.0061" density="0" contype="64" conaffinity="32" rgba=".9 .3 .1 .65" />
+              </body>
+              <geom type="box" name="Lleg_thigh-hull" pos="-0.003 0.003 -0.038" size="0.0095 0.011 0.038" contype="2" conaffinity="15" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Rarm_base">
+        <inertial pos="-2.106689010933e-21 -0.03919056486909 0.06770526241952" mass="0.013941799999999999" fullinertia="1.390299673866e-06 9.147828158386e-07 8.037925246345e-07 1.833433873315e-24 3.725840098288e-24 3.408155718639e-08" />
+        <body name="Rarm_swing">
+          <inertial pos="-0.00353044789385 -0.06772821065955 0.06845292956324" mass="0.0210043" fullinertia="1.88517013228e-06 2.136096660294e-06 1.379173035557e-06 -1.151513416778e-08 -9.292826454259e-08 1.288082483353e-08" />
+          <joint name="Rarm_swing" axis="0 -1 0" pos="0 -0.068 0.073" range="-0.9599310885969 1.308996938996" armature=".000018" damping=".001" frictionloss=".0008" />
+          <body name="Rarm_upper">
+            <inertial pos="0.001679643237584 -0.06733761811741 0.03605834998139" mass="0.0214155" fullinertia="4.641830687392e-06 4.500802731979e-06 1.51540985175e-06 9.556630525478e-09 -9.759185094973e-07 8.112383519318e-08" />
+            <joint name="Rarm_upper" axis="-1 0 -0" pos="0 -0.068 0.073" range="-0.08726646259972 1.256637061436" armature=".000018" damping=".001" frictionloss=".0008" />
+            <body name="Rarm_lower">
+              <inertial pos="0.0004015535805368 -0.07756507952669 -0.013174811712" mass="0.013879800000000001" fullinertia="6.444544967506e-06 6.457321929098e-06 8.974017954147e-07 -4.981977604363e-08 1.393133157691e-07 1.049400229889e-06" />
+              <joint name="Rarm_lower" axis="0 -1 0" pos="0 -0.068 0.026" range="-0.05235987755983 1.954768762234" armature=".000018" damping=".001" frictionloss=".0008" />
+              <geom type="box" name="Rarm_lower-hull" pos="0 -0.076 -0.015" size="0.01 0.01 0.037" contype="4" conaffinity="19" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+            </body>
+            <geom type="box" name="Rarm_upper-hull" pos="0 -0.067 0.043" size="0.009 0.012 0.023" contype="4" conaffinity="19" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+          </body>
+        </body>
+      </body>
+      <body name="Larm_base">
+        <inertial pos="-2.106689010933e-21 0.03919056486909 0.06770526241952" mass="0.013941799999999999" fullinertia="1.390299673866e-06 9.147828158386e-07 8.037925246345e-07 -1.833433873315e-24 -2.947614946555e-24 -3.408155718639e-08" />
+        <body name="Larm_swing">
+          <inertial pos="-0.00353044789385 0.06772821065955 0.06845292956324" mass="0.0210043" fullinertia="1.88517013228e-06 2.136096660294e-06 1.379173035557e-06 1.151513416778e-08 -9.292826454259e-08 -1.288082483353e-08" />
+          <joint name="Larm_swing" axis="-0 -1 -0" pos="0 0.068 0.073" range="-0.9599310885969 1.308996938996" armature=".000018" damping=".001" frictionloss=".0008" />
+          <body name="Larm_upper">
+            <inertial pos="0.001679643237584 0.06733761811741 0.03605834998139" mass="0.0214155" fullinertia="4.641830687392e-06 4.500802731979e-06 1.51540985175e-06 -9.556630525478e-09 -9.759185094973e-07 -8.112383519318e-08" />
+            <joint name="Larm_upper" axis="1 0 0" pos="0 0.068 0.073" range="-0.08726646259972 1.256637061436" armature=".000018" damping=".001" frictionloss=".0008" />
+            <body name="Larm_lower">
+              <inertial pos="0.0004015535805368 0.07756507952669 -0.013174811712" mass="0.013879800000000001" fullinertia="6.444544967506e-06 6.457321929098e-06 8.974017954147e-07 4.981977604363e-08 1.393133157691e-07 -1.049400229889e-06" />
+              <joint name="Larm_lower" axis="-0 -1 -0" pos="0 0.068 0.026" range="-0.05235987755983 1.954768762234" armature=".000018" damping=".001" frictionloss=".0008" />
+              <geom type="box" name="Larm_lower-hull" pos="0 0.076 -0.015" size="0.01 0.01 0.037" contype="4" conaffinity="19" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+            </body>
+            <geom type="box" name="Larm_upper-hull" pos="0 0.067 0.043" size="0.009 0.012 0.023" contype="4" conaffinity="19" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+          </body>
+        </body>
+      </body>
+      <body name="pan">
+        <inertial pos="-0.004383189693446 -0.004424850961508 0.1199099045003" mass="0.0193053" fullinertia="1.575160322249e-06 1.877601340302e-06 2.172217134279e-06 -3.268238898171e-08 1.811554267402e-07 9.848448476151e-08" />
+        <joint name="pan" axis="0 0 1" pos="0 0 0.09" damping=".001" frictionloss=".0008" armature=".000018" range="-0.9599310885969 0.9599310885969" />
+        <body name="tilt">
+          <inertial pos="0.00856178694747 0.0001361008025687 0.1250083981268" mass="0.018729700000000002" fullinertia="3.050824196297e-06 3.293386924053e-06 4.955204531124e-06 5.284797767419e-08 4.673124199186e-07 1.034753157297e-07" />
+          <joint name="tilt" axis="0 1 0" pos="0 -0.0027 0.1215" damping=".001" frictionloss=".0008" armature=".000018" range="-0.314159265359 0.3839724354388" />
+          <geom type="box" name="tilt-hull" pos="0 0 0.124" size="0.019 0.018 0.016" contype="8" conaffinity="7" group="3" rgba=".25 .37 .49 .72" friction=".83 .003 .00015" condim="3" solref=".005 1" solimp=".96 .995 .001" />
+        </body>
+      </body>
+    </body>
+    <light pos=".3 .4 .8" dir="-.5 -.4 -1" />
+    <geom name="floor" type="plane" size="0 0 .04" friction=".8 .004 .0001" solref=".005 1" solimp=".96 .995 .001" rgba=".21 .23 .25 1" contype="1" conaffinity="2" />
+  </worldbody>
+  <equality>
+    <connect body1="Rleg_rotor" body2="Rleg_rod" anchor="0.008090169943749 0.01545 -0.03102214747708" solref=".002 1" solimp=".999 .9999 .0001" />
+    <connect body1="Rleg_hornA" body2="Rleg_tieA" anchor="-0.009 -0.019 -0.1319" solref=".002 1" solimp=".999 .9999 .0001" />
+    <connect body1="Rleg_hornB" body2="Rleg_tieB" anchor="-0.009 0.019 -0.1149" solref=".002 1" solimp=".999 .9999 .0001" />
+    <connect body1="Lleg_rotor" body2="Lleg_rod" anchor="0.008090169943749 -0.01545 -0.03102214747708" solref=".002 1" solimp=".999 .9999 .0001" />
+    <connect body1="Lleg_hornA" body2="Lleg_tieA" anchor="-0.009 0.019 -0.1319" solref=".002 1" solimp=".999 .9999 .0001" />
+    <connect body1="Lleg_hornB" body2="Lleg_tieB" anchor="-0.009 -0.019 -0.1149" solref=".002 1" solimp=".999 .9999 .0001" />
+  </equality>
+  <actuator>
+    <motor name="drive_Rleg_turn" joint="Rleg_turn" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rleg_swing" joint="Rleg_swing" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rleg_thigh" joint="Rleg_thigh" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rleg_rotor" joint="Rleg_rotor" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rleg_hornA" joint="Rleg_hornA" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rleg_hornB" joint="Rleg_hornB" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Lleg_turn" joint="Lleg_turn" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Lleg_swing" joint="Lleg_swing" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Lleg_thigh" joint="Lleg_thigh" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Lleg_rotor" joint="Lleg_rotor" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Lleg_hornA" joint="Lleg_hornA" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Lleg_hornB" joint="Lleg_hornB" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rarm_swing" joint="Rarm_swing" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rarm_upper" joint="Rarm_upper" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Rarm_lower" joint="Rarm_lower" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Larm_swing" joint="Larm_swing" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Larm_upper" joint="Larm_upper" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_Larm_lower" joint="Larm_lower" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_pan" joint="pan" ctrllimited="true" ctrlrange="-.25 .25" />
+    <motor name="drive_tilt" joint="tilt" ctrllimited="true" ctrlrange="-.25 .25" />
+  </actuator>
+</mujoco>

@@ -1,0 +1,239 @@
+<mujoco model="Gimbal H1 / right leg fixture">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <option timestep=".0005" integrator="implicitfast" tolerance="1e-11" iterations="60" />
+  <asset>
+    <mesh name="Y-MG" file="../cad/stock/Y-MG.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="Y-near" file="../cad/stock/Y-near.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="Y-far" file="../cad/stock/Y-far.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="25-saddle" file="../cad/print/25-saddle.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="26-rail" file="../cad/print/26-rail.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="29-keel" file="../cad/print/29-keel.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-MG" file="../cad/stock/R-MG.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-near" file="../cad/stock/R-near.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-far" file="../cad/stock/R-far.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="Y-horn" file="../cad/stock/Y-horn.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="Y-spline" file="../cad/stock/Y-spline.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="Y-key" file="../cad/stock/Y-key.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="24-crown" file="../cad/print/24-crown.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="27-sweep" file="../cad/print/27-sweep.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-horn" file="../cad/stock/P-horn.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-spline" file="../cad/stock/P-spline.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-key" file="../cad/stock/P-key.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-horn" file="../cad/stock/R-horn.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-spline" file="../cad/stock/R-spline.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="R-key" file="../cad/stock/R-key.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="23-elbow" file="../cad/print/23-elbow.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="31-mask" file="../cad/print/31-mask.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="MG90" file="../cad/leg/MG90.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="bottom-lug" file="../cad/leg/bottom-lug.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="top-lug" file="../cad/leg/top-lug.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="out-bush" file="../cad/leg/out-bush.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="in-bush" file="../cad/leg/in-bush.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="lower-panel-screw" file="../cad/leg/lower-panel-screw.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="upper-panel-screw" file="../cad/leg/upper-panel-screw.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-MG" file="../cad/stock/P-MG.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-near" file="../cad/stock/P-near.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="P-far" file="../cad/stock/P-far.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="21-femur" file="../cad/print/21-femur.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="22-fin" file="../cad/print/22-fin.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="28-socket" file="../cad/print/28-socket.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="30-arch" file="../cad/print/30-arch.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="single-arm" file="../cad/leg/single-arm.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="spline-screw" file="../cad/leg/spline-screw.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="out-shim" file="../cad/leg/out-shim.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="in-shim" file="../cad/leg/in-shim.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="axle" file="../cad/leg/axle.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="03-outer-cap" file="../cad/leg/03-outer-cap.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="04-inner-cap" file="../cad/leg/04-inner-cap.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="motor-A" file="../cad/leg/motor-A.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="A-aft" file="../cad/leg/A-aft.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="A-fore" file="../cad/leg/A-fore.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="motor-B" file="../cad/leg/motor-B.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="B-aft" file="../cad/leg/B-aft.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="B-fore" file="../cad/leg/B-fore.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="guard-A20" file="../cad/leg/guard-A20.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="guard-A61" file="../cad/leg/guard-A61.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="16-blade" file="../cad/leg/16-blade.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="guard-B20" file="../cad/leg/guard-B20.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="guard-B61" file="../cad/leg/guard-B61.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="17-return" file="../cad/leg/17-return.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="10-chassis" file="../cad/leg/10-chassis.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="knee-spacer" file="../cad/leg/knee-spacer.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="knee-washer" file="../cad/leg/knee-washer.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="knee-screw" file="../cad/leg/knee-screw.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="horn-spacer" file="../cad/leg/horn-spacer.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="horn-washer" file="../cad/leg/horn-washer.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="horn-screw" file="../cad/leg/horn-screw.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="05-tie" file="../cad/leg/05-tie.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="arm-A" file="../cad/leg/arm-A.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="hub-A" file="../cad/leg/hub-A.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="ball-A" file="../cad/leg/ball-A.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="arm-B" file="../cad/leg/arm-B.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="hub-B" file="../cad/leg/hub-B.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="ball-B" file="../cad/leg/ball-B.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="roll-A" file="../cad/leg/roll-A.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="roll-B" file="../cad/leg/roll-B.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="11-cross" file="../cad/leg/11-cross.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="pitch-axle" file="../cad/leg/pitch-axle.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="pitch-collarA" file="../cad/leg/pitch-collarA.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="pitch-collarB" file="../cad/leg/pitch-collarB.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="A-ball-foot" file="../cad/leg/A-ball-foot.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="B-ball-foot" file="../cad/leg/B-ball-foot.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="12-deck" file="../cad/leg/12-deck.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="13-tread" file="../cad/leg/13-tread.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="14-toe" file="../cad/leg/14-toe.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="15-heel" file="../cad/leg/15-heel.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="pushrod-A" file="../cad/leg/pushrod-A.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="pushrod-B" file="../cad/leg/pushrod-B.stl" scale=".001 .001 .001" inertia="shell" />
+  </asset>
+  <worldbody>
+    <light pos=".12 .25 .24" dir="-.5 -.8 -.45" />
+    <body name="bridge">
+      <geom name="Y-MG" type="mesh" mesh="Y-MG" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+      <geom name="Y-near" type="mesh" mesh="Y-near" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+      <geom name="Y-far" type="mesh" mesh="Y-far" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+      <geom name="25-saddle" type="mesh" mesh="25-saddle" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+      <geom name="26-rail" type="mesh" mesh="26-rail" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+      <geom name="29-keel" type="mesh" mesh="29-keel" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+      <inertial pos="-0.003258240029993 0.01440498849638 0.05521562371694" mass="0.019752899999999997" fullinertia="3.480783574905e-06 5.128493414666e-06 2.693349721487e-06 -1.9524990319e-07 1.325979332159e-06 2.735782844268e-07" />
+      <body name="turn">
+        <geom name="R-MG" type="mesh" mesh="R-MG" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+        <geom name="R-near" type="mesh" mesh="R-near" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="R-far" type="mesh" mesh="R-far" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="Y-horn" type="mesh" mesh="Y-horn" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+        <geom name="Y-spline" type="mesh" mesh="Y-spline" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="Y-key" type="mesh" mesh="Y-key" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+        <geom name="24-crown" type="mesh" mesh="24-crown" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+        <geom name="27-sweep" type="mesh" mesh="27-sweep" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+        <inertial pos="-0.001208422521946 -0.004884337707497 0.02921059998498" mass="0.0210919" fullinertia="2.911584215101e-06 1.588721577987e-06 3.146252217762e-06 -2.423284830421e-07 -1.071324325985e-07 -2.17442796998e-07" />
+        <joint name="turn" pos="0 0.014 0.056" type="hinge" axis="0 0 1" damping=".001" frictionloss=".0008" armature=".000018" />
+        <body name="swing">
+          <geom name="P-horn" type="mesh" mesh="P-horn" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+          <geom name="P-spline" type="mesh" mesh="P-spline" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="P-key" type="mesh" mesh="P-key" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="R-horn" type="mesh" mesh="R-horn" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+          <geom name="R-spline" type="mesh" mesh="R-spline" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="R-key" type="mesh" mesh="R-key" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+          <geom name="23-elbow" type="mesh" mesh="23-elbow" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+          <geom name="31-mask" type="mesh" mesh="31-mask" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+          <inertial pos="0.01166856208467 0.008726409849339 0.01657793669767" mass="0.0055462" fullinertia="1.049277350748e-06 1.082783234278e-06 7.580474466773e-07 2.803148277579e-07 -4.175092800903e-07 2.88129230085e-07" />
+          <joint name="swing" pos="0 0 0.027" type="hinge" axis="1 0 0" damping=".001" frictionloss=".0008" armature=".000018" />
+          <body name="thigh">
+            <geom name="MG90" type="mesh" mesh="MG90" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+            <geom name="bottom-lug" type="mesh" mesh="bottom-lug" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="top-lug" type="mesh" mesh="top-lug" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="out-bush" type="mesh" mesh="out-bush" contype="0" conaffinity="0" density="0" rgba=".54 .34 .14 1" group="1" />
+            <geom name="in-bush" type="mesh" mesh="in-bush" contype="0" conaffinity="0" density="0" rgba=".54 .34 .14 1" group="1" />
+            <geom name="lower-panel-screw" type="mesh" mesh="lower-panel-screw" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="upper-panel-screw" type="mesh" mesh="upper-panel-screw" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="P-MG" type="mesh" mesh="P-MG" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+            <geom name="P-near" type="mesh" mesh="P-near" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="P-far" type="mesh" mesh="P-far" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+            <geom name="21-femur" type="mesh" mesh="21-femur" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+            <geom name="22-fin" type="mesh" mesh="22-fin" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+            <geom name="28-socket" type="mesh" mesh="28-socket" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+            <geom name="30-arch" type="mesh" mesh="30-arch" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+            <inertial pos="-0.001609674844447 -0.004062860748838 -0.02684987610644" mass="0.0523422" fullinertia="3.772598933966e-05 3.831453045598e-05 6.116210578269e-06 1.405616816986e-07 2.733098388853e-06 4.302292464966e-07" />
+            <joint name="thigh" pos="0 0 0" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+            <body name="rotor">
+              <geom name="single-arm" type="mesh" mesh="single-arm" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+              <geom name="spline-screw" type="mesh" mesh="spline-screw" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <inertial pos="0.001077003431349 0.01282285682169 -0.03611751138534" mass="0.0008257000000000001" fullinertia="6.601999948992e-09 1.176443947721e-08 8.802132359138e-09 -3.353854310158e-10 -3.385655394771e-09 -2.436718285886e-10" />
+              <joint name="rotor" pos="0 0 -0.0369" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+            </body>
+            <body name="shin">
+              <geom name="out-shim" type="mesh" mesh="out-shim" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="in-shim" type="mesh" mesh="in-shim" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="axle" type="mesh" mesh="axle" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="03-outer-cap" type="mesh" mesh="03-outer-cap" contype="0" conaffinity="0" density="0" rgba=".68 .027 .018 1" group="1" />
+              <geom name="04-inner-cap" type="mesh" mesh="04-inner-cap" contype="0" conaffinity="0" density="0" rgba=".68 .027 .018 1" group="1" />
+              <geom name="motor-A" type="mesh" mesh="motor-A" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+              <geom name="A-aft" type="mesh" mesh="A-aft" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="A-fore" type="mesh" mesh="A-fore" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="motor-B" type="mesh" mesh="motor-B" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+              <geom name="B-aft" type="mesh" mesh="B-aft" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="B-fore" type="mesh" mesh="B-fore" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="guard-A20" type="mesh" mesh="guard-A20" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="guard-A61" type="mesh" mesh="guard-A61" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="16-blade" type="mesh" mesh="16-blade" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+              <geom name="guard-B20" type="mesh" mesh="guard-B20" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="guard-B61" type="mesh" mesh="guard-B61" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+              <geom name="17-return" type="mesh" mesh="17-return" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+              <geom name="10-chassis" type="mesh" mesh="10-chassis" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+              <inertial pos="-0.002142286100986 5.177634653502e-05 -0.1209755888125" mass="0.04818190000000001" fullinertia="1.725863891817e-05 1.733423628497e-05 6.159667020597e-06 -3.114378505204e-08 -3.970461778178e-07 6.31570556734e-07" />
+              <joint name="shin" pos="0 0 -0.0849" type="hinge" axis="0 1 0" damping=".00055" frictionloss=".0004" />
+              <body name="rod">
+                <geom name="knee-spacer" type="mesh" mesh="knee-spacer" contype="0" conaffinity="0" density="0" rgba=".54 .34 .14 1" group="1" />
+                <geom name="knee-washer" type="mesh" mesh="knee-washer" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="knee-screw" type="mesh" mesh="knee-screw" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="horn-spacer" type="mesh" mesh="horn-spacer" contype="0" conaffinity="0" density="0" rgba=".54 .34 .14 1" group="1" />
+                <geom name="horn-washer" type="mesh" mesh="horn-washer" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="horn-screw" type="mesh" mesh="horn-screw" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="05-tie" type="mesh" mesh="05-tie" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <inertial pos="0.008090169932663 0.01562131127675 -0.05506658965126" mass="0.0014581" fullinertia="4.746767341861e-07 4.773142696525e-07 5.225277097856e-09 -1.868155085784e-17 6.702358054983e-18 -1.096101389487e-10" />
+                <joint name="rod" pos="0.008090169943749 0 -0.07902214747708" type="hinge" axis="0 1 0" damping=".00055" frictionloss=".0004" />
+              </body>
+              <body name="hornA">
+                <geom name="arm-A" type="mesh" mesh="arm-A" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+                <geom name="hub-A" type="mesh" mesh="hub-A" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="ball-A" type="mesh" mesh="ball-A" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <inertial pos="-0.002553462054714 -0.01492087211756 -0.1319000004608" mass="0.0011090000000000002" fullinertia="9.463651453861e-09 2.798519526082e-08 3.244819107277e-08 -8.706835642614e-09 -3.266198630259e-15 -1.21122850018e-15" />
+                <joint name="hornA" pos="0.001 -0.019 -0.1319" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+              </body>
+              <body name="hornB">
+                <geom name="arm-B" type="mesh" mesh="arm-B" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+                <geom name="hub-B" type="mesh" mesh="hub-B" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="ball-B" type="mesh" mesh="ball-B" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <inertial pos="-0.002553463527324 0.01492087214183 -0.1149000001017" mass="0.0011090000000000002" fullinertia="9.463649842689e-09 2.798519594248e-08 3.244818993439e-08 8.706831865652e-09 1.965722220322e-15 -8.077369993409e-17" />
+                <joint name="hornB" pos="0.001 0.019 -0.1149" type="hinge" axis="0 1 0" damping=".001" frictionloss=".0008" armature=".000018" />
+              </body>
+              <body name="cross">
+                <geom name="roll-A" type="mesh" mesh="roll-A" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="roll-B" type="mesh" mesh="roll-B" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="11-cross" type="mesh" mesh="11-cross" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+                <geom name="pitch-axle" type="mesh" mesh="pitch-axle" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                <geom name="pitch-collarA" type="mesh" mesh="pitch-collarA" contype="0" conaffinity="0" density="0" rgba=".68 .027 .018 1" group="1" />
+                <geom name="pitch-collarB" type="mesh" mesh="pitch-collarB" contype="0" conaffinity="0" density="0" rgba=".68 .027 .018 1" group="1" />
+                <inertial pos="5.966118394164e-20 -1.228913820638e-19 -0.1658999997355" mass="0.0025846999999999997" fullinertia="5.704211866786e-08 4.458000583148e-08 8.231174742293e-08 -2.052720863749e-26 3.630892234385e-25 2.190652928733e-25" />
+                <joint name="cross" pos="0 0 -0.1659" type="hinge" axis="0 1 0" damping=".00055" frictionloss=".0004" />
+                <body name="shoe">
+                  <geom name="A-ball-foot" type="mesh" mesh="A-ball-foot" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                  <geom name="B-ball-foot" type="mesh" mesh="B-ball-foot" contype="0" conaffinity="0" density="0" rgba=".32 .34 .36 1" group="1" />
+                  <geom name="12-deck" type="mesh" mesh="12-deck" contype="0" conaffinity="0" density="0" rgba=".048 .052 .06 1" group="1" />
+                  <geom name="13-tread" type="mesh" mesh="13-tread" contype="0" conaffinity="0" density="0" rgba=".025 .028 .03 1" group="1" />
+                  <geom name="14-toe" type="mesh" mesh="14-toe" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+                  <geom name="15-heel" type="mesh" mesh="15-heel" contype="0" conaffinity="0" density="0" rgba=".86 .86 .84 1" group="2" />
+                  <inertial pos="0.008236114115078 1.109601611025e-07 -0.1781696532227" mass="0.0115199" fullinertia="8.945441227654e-07 3.652275419735e-06 3.876208734964e-06 -2.272158828716e-11 2.487364043684e-07 -2.092704693335e-11" />
+                  <joint name="shoe" pos="0 0 -0.1659" type="hinge" axis="1 0 0" damping=".00055" frictionloss=".0004" />
+                  <body name="tieA">
+                    <geom name="pushrod-A" type="mesh" mesh="pushrod-A" contype="0" conaffinity="0" density="0" rgba=".68 .027 .018 1" group="1" />
+                    <inertial pos="-0.00935032602225 -0.01628046696481 -0.1509856872563" mass="0.00040970000000000004" fullinertia="1.049366729536e-07 1.027194984503e-07 3.537111100875e-09 2.888594908509e-10 -1.863652814689e-09 1.573631009524e-08" />
+                    <joint name="tieA" pos="-0.0097 -0.0131 -0.17" type="ball" armature=".00000001" damping=".000002" stiffness=".00012" />
+                  </body>
+                  <body name="tieB">
+                    <geom name="pushrod-B" type="mesh" mesh="pushrod-B" contype="0" conaffinity="0" density="0" rgba=".68 .027 .018 1" group="1" />
+                    <inertial pos="-0.009350129234375 0.01624082325966 -0.1424704305748" mass="0.0004979" fullinertia="2.373148980512e-07 2.34854478967e-07 3.827009857972e-09 -3.17798491133e-10 -2.966763989501e-09 -2.502489268357e-08" />
+                    <joint name="tieB" pos="-0.0097 0.0131 -0.17" type="ball" armature=".00000001" damping=".000002" stiffness=".00012" />
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <connect body1="rotor" body2="rod" anchor="0.008090169943749 0.01545 -0.03102214747708" solref=".0015 1" solimp=".999 .9999 .0001" />
+    <connect body1="hornA" body2="tieA" anchor="-0.009 -0.019 -0.1319" solref=".0015 1" solimp=".999 .9999 .0001" />
+    <connect body1="hornB" body2="tieB" anchor="-0.009 0.019 -0.1149" solref=".0015 1" solimp=".999 .9999 .0001" />
+  </equality>
+  <actuator>
+    <motor name="drive_turn" joint="turn" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_swing" joint="swing" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_thigh" joint="thigh" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_rotor" joint="rotor" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_hornA" joint="hornA" ctrllimited="true" ctrlrange="-.14 .14" />
+    <motor name="drive_hornB" joint="hornB" ctrllimited="true" ctrlrange="-.14 .14" />
+  </actuator>
+</mujoco>
