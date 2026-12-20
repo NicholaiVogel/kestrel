@@ -797,8 +797,9 @@ kbd {
 
 /* tooltips */
 
-[data-tip]:not([data-tip=''])::after {
+[data-tip]:where(:not([data-tip='']))::after {
   content: attr(data-tip);
+  width: max-content;
   position: absolute;
   z-index: 50;
   left: 50%;

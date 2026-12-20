@@ -1,4 +1,6 @@
-# Kestrel lab
+# [Kestrel Live Lab](https://kestrel-lab.pages.dev/)
+
+Drag to orbit, scroll to zoom, or choose Push or Ball and click a body part. Press `Space` to pause, `.` to advance 20 ms, `R` to reset, `F` to recenter and `B` to throw a ball at the torso.
 
 A live, client-side experiment. The browser loads Kestrel's model, not a video or a stream of prerecorded poses. A dedicated browser worker runs MuJoCo in WebAssembly. A WebGPU compute shader runs the three attention passes, recurrent cell and motor readout. A JavaScript CPU implementation takes over if GPU inference is unavailable or fails its numerical check. Three.js draws the body transforms using geometry from the Blender scene.
 
