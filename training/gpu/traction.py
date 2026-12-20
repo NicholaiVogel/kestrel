@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from compass import restore as omni_restore
 from endurance import ROOT, build, decode, native
 from steering import load
 from storm import restore
@@ -38,7 +39,13 @@ def main(a):
     np.savez(a.out / "profiles.npz", weather=weather, cmd=cmd)
     for path in a.paths:
         w = load(path)
-        actor = restore(w) if "parent.head.weight" in w else Legacy(decode(w))
+        actor = (
+            omni_restore(w)
+            if ("adapter" in w or "intent.weight" in w)
+            else restore(w)
+            if "parent.head.weight" in w
+            else Legacy(decode(w))
+        )
         z, y, _, _ = native(
             p,
             actor,

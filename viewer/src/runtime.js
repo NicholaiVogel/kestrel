@@ -26,9 +26,14 @@ let timer,
   releaseAge = -1,
   releaseEpoch = 0,
   parked = null;
-let trialStart = 0;
+import { hunt } from "./hunt.js";
+let trialStart = 0,
+  attackState = null,
+  scenarioId = 0;
 function trial() {
-  return meta.storm
+  if (meta.omni && settings.scenario === "hunt")
+    return hunt(plant.tick - trialStart, plant, attackState);
+  return meta.storm || meta.omni
     ? stress(plant.tick - trialStart, settings.scenario, {
         velocity,
         side: settings.side || 0,
@@ -74,7 +79,7 @@ function frame() {
   if (meta.drive) {
     const cmd = request();
     data.command = cmd.velocity;
-    if (meta.storm) {
+    if (meta.storm || meta.omni) {
       data.side = cmd.side || 0;
       data.trial = trial();
     }
@@ -102,6 +107,8 @@ function stop() {
 function reset() {
   stop();
   plant.reset();
+  attackState = null;
+  scenarioId++;
   trialStart = 0;
   targetYaw = 0;
   releaseAge = -1;
@@ -125,7 +132,8 @@ async function pump() {
     const cmd = request(),
       goal = settings.goal;
     const obs = sense(cmd);
-    const ticket = releaseEpoch;
+    const ticket = releaseEpoch,
+      scenarioTicket = scenarioId;
     const age = handoff(obs, releaseAge, meta.brake, plant.fallen);
     let action;
     if (backend !== "CPU") {
@@ -144,7 +152,12 @@ async function pump() {
     if (s !== sequence || !running) return;
     if (!action.every(Number.isFinite)) throw Error("Non-finite motor output");
     mem.set(action.subarray(20));
-    plant.advance(action, meta.storm ? { ...settings, ...cmd } : settings);
+    plant.advance(
+      action,
+      meta.storm || meta.omni ? { ...settings, ...cmd } : settings,
+    );
+    if (scenarioTicket === scenarioId && cmd.attack !== undefined)
+      attackState = cmd;
     if (ticket === releaseEpoch) releaseAge = plant.fallen ? -1 : age;
     // Commit only the command actually consumed, never a cancelled GPU readback.
     if (meta.course) targetYaw += 0.02 * obs[99];
@@ -249,7 +262,11 @@ onmessage = ({ data: d }) => {
       releaseAge = -1;
       break;
     case "settings":
-      if (d.settings.scenario !== settings.scenario) trialStart = plant.tick;
+      if (d.settings.scenario !== settings.scenario) {
+        trialStart = plant.tick;
+        attackState = null;
+        scenarioId++;
+      }
       settings = d.settings;
       velocity = d.settings.velocity || 0;
       speed = d.speed;

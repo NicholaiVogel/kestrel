@@ -4,8 +4,10 @@ import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
 import { codes, keys, padAxes } from "./storm.js";
+const omni =
+  drive && new URLSearchParams(location.search).get("model") === "08";
 const storm =
-  drive && new URLSearchParams(location.search).get("model") === "07";
+  omni || (drive && new URLSearchParams(location.search).get("model") === "07");
 const bindings = storm ? codes : ["KeyW", "KeyA", "KeyD"];
 const held = new Set();
 let pad = "idle",
@@ -178,7 +180,8 @@ worker.onmessage = ({ data: d }) => {
     world.update(f);
     state.braking = !!f.braking;
     state.trial =
-      f.trial && ["weather", "patch", "mixed", "spam"].includes(state.clip)
+      f.trial &&
+      ["weather", "patch", "mixed", "spam", "hunt"].includes(state.clip)
         ? f.trial
         : null;
     if (goal && f.goal === goal.id) {
@@ -273,6 +276,10 @@ function action(key, value) {
     return;
   }
   if (!ready || (state.status === "Error" && key !== "reset")) return;
+  if (key === "blast") {
+    world?.blast();
+    return;
+  }
   if (key === "hit") {
     disturb({ kind: "push", direction: [0, 1, 0], body: 1 });
     return;
@@ -326,6 +333,7 @@ window.addEventListener("keydown", (e) => {
   const key = {
     Space: "play",
     KeyR: "reset",
+    KeyN: "blast",
     KeyS: "stop",
     Period: "step",
     KeyF: "view",
@@ -387,15 +395,17 @@ async function boot() {
   meta = await r.json();
   if (drive) {
     const version = new URLSearchParams(location.search).get("model");
-    const manifest = storm
-      ? new URLSearchParams(location.search).get("step") === "192"
-        ? "storm192"
-        : "storm"
-      : version === "04"
-        ? "arc"
-        : version === "05"
-          ? "course05"
-          : "drive";
+    const manifest = omni
+      ? "omni"
+      : storm
+        ? new URLSearchParams(location.search).get("step") === "192"
+          ? "storm192"
+          : "storm"
+        : version === "04"
+          ? "arc"
+          : version === "05"
+            ? "course05"
+            : "drive";
     const asset = await fetch(base + `drive/${manifest}.json`, {
       cache: "no-store",
     });
@@ -409,7 +419,12 @@ async function boot() {
       !(storm && new URLSearchParams(location.search).get("brake") === "off")
     ) {
       const gate = await fetch(
-        base + (storm ? "drive/storm-brake.json" : "drive/landing.json"),
+        base +
+          (omni
+            ? "drive/omni-brake.json"
+            : storm
+              ? "drive/storm-brake.json"
+              : "drive/landing.json"),
         {
           cache: "no-store",
         },
@@ -443,6 +458,12 @@ async function boot() {
           ["weather", "Manual · gusts + changing grip"],
         ].map(([id, name]) => ({ id, name, ticks: 1 })),
       );
+    if (omni)
+      meta.clips.push({
+        id: "hunt",
+        name: "Hunt · attack during steps",
+        ticks: 1,
+      });
     state.clip = "idle";
     state.checkpoint = null;
   }

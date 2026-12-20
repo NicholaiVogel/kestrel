@@ -59,7 +59,17 @@ export function commandActor(meta, weights) {
       ? (meta.storm ? Math.max(-0.12, Math.min(0.12, x[99])) : x[99]) /
         meta.yawRate
       : 0;
-    if (meta.yawRate) {
+    let energy, ctx;
+    if (meta.omni) {
+      x = x.slice(0, 100);
+      x[98] /= 0.6;
+      x[99] /= 0.4;
+      energy = Math.min(
+        1,
+        1.55 * Math.max(Math.abs(x[97]), Math.abs(x[98]), Math.abs(x[99])),
+      );
+      ctx = [energy, Math.tanh(4 * error), x[98], x[99]];
+    } else if (meta.yawRate) {
       x = x.slice(0, 100);
       if (meta.storm) {
         x[97] = Number(
@@ -69,7 +79,14 @@ export function commandActor(meta, weights) {
       }
       x[99] = 0;
     }
-    const z = layer("core.encoder.2", layer("core.encoder.0", x));
+    const enc = layer("core.encoder.0", x, !meta.omni);
+    if (meta.omni)
+      for (let j = 0; j < 128; j++) {
+        let t = enc[j];
+        for (let k = 0; k < 4; k++) t += w["intent.weight"][4 * j + k] * ctx[k];
+        enc[j] = t < 0 ? Math.expm1(t) : t;
+      }
+    const z = layer("core.encoder.2", enc);
     const a = layer("core.cell", z, false, "_ih_l0"),
       b = layer("core.cell", memory, false, "_hh_l0");
     const result = vec(116),
@@ -88,7 +105,8 @@ export function commandActor(meta, weights) {
       layer("delta.2", layer("delta.0", joined)),
       false,
     );
-    for (let i = 0; i < 20; i++) y[i] += (1 - x[97]) * delta[i];
+    for (let i = 0; i < 20; i++)
+      y[i] += (1 - (meta.omni ? energy : x[97])) * delta[i];
     if (yaw || meta.course) {
       const z = [1, 0, 0];
       for (let k = 0; k < 2; k++) {
@@ -97,7 +115,50 @@ export function commandActor(meta, weights) {
           sum += (y[j] - w.center[j]) * w.basis[k * 20 + j];
         z[k + 1] = Math.max(-2, Math.min(2, sum));
       }
-      if (meta.course) {
+      if (meta.omni) {
+        const [m, e, s, r] = ctx,
+          dx = x[97];
+        const d = [m, r, e, dx, s, Math.abs(s), Math.abs(r)];
+        for (let i = 0; i < 20; i++)
+          for (let j = 0; j < 7; j++)
+            for (let k = 0; k < 3; k++)
+              y[i] += w["mix.weight"][21 * i + 3 * j + k] * z[k] * d[j];
+        const f = Math.min(1, Math.max(0, dx)),
+          b = Math.min(1, Math.max(0, -dx / 0.65)),
+          left = Math.max(0, r),
+          right = Math.max(0, -r);
+        const g = [
+          f * (1 - Math.abs(r)),
+          b,
+          Math.max(0, s),
+          Math.max(0, -s),
+          (1 - f) * left,
+          (1 - f) * right,
+          f * left,
+          f * right,
+        ];
+        const den = Math.max(
+          1,
+          g.reduce((a, b) => a + b, 0),
+        );
+        for (let k = 0; k < 2; k++) {
+          let sum = 0;
+          for (let j = 0; j < 20; j++)
+            sum += (y[j] - w.center[j]) * w.basis[k * 20 + j];
+          z[k + 1] = Math.max(-2, Math.min(2, sum));
+        }
+        for (let i = 0; i < 20; i++) {
+          let a = 0;
+          for (let j = 0; j < 8; j++)
+            if (g[j])
+              for (let k = 0; k < 3; k++) {
+                const offset = 120 * j + 6 * i + k;
+                a +=
+                  g[j] * z[k] * (w.adapter[offset] + e * w.adapter[offset + 3]);
+              }
+          y[i] += a / den;
+        }
+      } else if (meta.course) {
         const f = [
           ...z,
           ...z.map((v) => v * yaw),

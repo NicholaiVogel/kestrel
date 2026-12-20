@@ -1,4 +1,5 @@
 import * as T from "three";
+import { blastEffect } from "./blast.js";
 import { radius } from "./aim.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -327,7 +328,17 @@ export async function scene(canvas, base, meta, interact, hover) {
     ground.material.needsUpdate = true;
     needs = true;
   }
+  const blast = blastEffect(scene);
   function update(f) {
+    blast(f.blast);
+    // Widen only the follow camera, on simulation time, without changing orbit distance.
+    const age = f.blast?.age ?? 0;
+    const wide =
+      follow && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? Math.min(1, age / 14, (98 - age) / 31)
+        : 0;
+    camera.fov = 32 + wide * 25;
+    camera.updateProjectionMatrix();
     frame = f;
     needs = true;
     const { xyz, rot } = f;
@@ -493,6 +504,15 @@ export async function scene(canvas, base, meta, interact, hover) {
       needs = true;
     },
     throwBall: () => strike("ball"),
+    blast: () => {
+      const d = root.clone().sub(camera.position);
+      d.z = 0;
+      if (d.length() < 0.0001) d.set(0, 1, 0);
+      interact({
+        kind: "blast",
+        direction: new T.Vector3(d.y, -d.x, 0).normalize().toArray(),
+      });
+    },
     settings(s) {
       tool = s.tool;
       controls.enabled = tool === "orbit";

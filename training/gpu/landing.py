@@ -30,7 +30,11 @@ class Observe(nn.Module):
 def collect(source, out, seed):
     rng = np.random.default_rng(seed)
     state = load(source)
-    if "parent.head.weight" in state:
+    if "adapter" in state:
+        from compass import restore
+
+        actor = restore(state)
+    elif "parent.head.weight" in state:
         from storm import restore
 
         actor = restore(state)

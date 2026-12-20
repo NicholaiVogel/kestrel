@@ -26,12 +26,16 @@ export async function createGpu(meta) {
   if (meta.drive) {
     for (const k of [0, 2, 4])
       for (const field of ["weight", "bias"]) map[`storm_${k}_${field}`] ??= 0;
+    map.intent_weight ??= 0;
+    map.mix_weight ??= 0;
+    map.adapter ??= 0;
     map.head_weight ??= 0;
     map.turn_weight ??= 0;
   }
   const code = (
     meta.drive
       ? commandShader
+          .replace("OMNI_ENABLED", String(!!meta.omni))
           .replace("STORM_ENABLED", String(!!meta.storm))
           .replace("COURSE_ENABLED", String(!!meta.course))
           .replaceAll("OBS_LEN", obsSize + "u")

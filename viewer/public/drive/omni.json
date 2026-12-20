@@ -1,0 +1,103 @@
+{
+  "weights": 111536,
+  "offsets": {
+    "adapter": [
+      0,
+      960
+    ],
+    "basis": [
+      960,
+      40
+    ],
+    "center": [
+      1000,
+      20
+    ],
+    "core.encoder.0.weight": [
+      1020,
+      12800
+    ],
+    "core.encoder.0.bias": [
+      13820,
+      128
+    ],
+    "core.encoder.2.weight": [
+      13948,
+      12288
+    ],
+    "core.encoder.2.bias": [
+      26236,
+      96
+    ],
+    "core.cell.weight_ih_l0": [
+      26332,
+      27648
+    ],
+    "core.cell.weight_hh_l0": [
+      53980,
+      27648
+    ],
+    "core.cell.bias_ih_l0": [
+      81628,
+      288
+    ],
+    "core.cell.bias_hh_l0": [
+      81916,
+      288
+    ],
+    "core.out.weight": [
+      82204,
+      1920
+    ],
+    "core.out.bias": [
+      84124,
+      20
+    ],
+    "delta.0.weight": [
+      84144,
+      18816
+    ],
+    "delta.0.bias": [
+      102960,
+      96
+    ],
+    "delta.2.weight": [
+      103056,
+      6144
+    ],
+    "delta.2.bias": [
+      109200,
+      64
+    ],
+    "delta.4.weight": [
+      109264,
+      1280
+    ],
+    "delta.4.bias": [
+      110544,
+      20
+    ],
+    "intent.weight": [
+      110564,
+      512
+    ],
+    "mix.weight": [
+      111076,
+      420
+    ],
+    "neutral": [
+      111496,
+      20
+    ],
+    "scale": [
+      111516,
+      20
+    ]
+  },
+  "asset": "command-1236e15a46e5.bin",
+  "drive": true,
+  "source": "d3aadc2187c0a3544cf28de89e0bed78968af3f90a08823be3d5eb686440b1c9",
+  "yawRate": 0.4,
+  "course": true,
+  "omni": true
+}

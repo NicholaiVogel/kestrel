@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from compass import restore as omni_restore
 from endurance import ROOT, build, decode, native
 from landing import Handoff
 from steering import load
@@ -90,8 +91,14 @@ def run(a):
         weights = load(fn)
         key = fn.parent.name + "-" + fn.stem
         x = cmd.copy()
-        if "parent.head.weight" in weights:
-            actor = restore(weights)
+        if (
+            "intent.weight" in weights or "adapter" in weights
+        ) or "parent.head.weight" in weights:
+            actor = (
+                omni_restore(weights)
+                if ("intent.weight" in weights or "adapter" in weights)
+                else restore(weights)
+            )
             if a.gate:
                 actor = Handoff(actor, json.loads(a.gate.read_text()))
                 key += "-gate"

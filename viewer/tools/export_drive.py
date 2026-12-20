@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "training/gpu"))
 from arc_net import Arc
 from course import Course, unpack, RATE as COURSE_RATE
 from storm import Storm, restore
+from compass import Compass, restore as load_compass
 from steering import RATE
 from transitions import Transition
 
@@ -21,8 +22,15 @@ from transitions import Transition
 @torch.no_grad()
 def export(path, folder, landing=None, early=False):
     data = torch.load(path, map_location="cpu", weights_only=True)
-    model = restore(data) if "parent.head.weight" in data else unpack(data)
-    assert isinstance(model, (Transition, Arc, Course, Storm))
+    model = (
+        load_compass(data)
+        if "adapter" in data
+        else restore(data)
+        if "parent.head.weight" in data
+        else unpack(data)
+    )
+    assert isinstance(model, (Transition, Arc, Course, Storm, Compass))
+    multi = isinstance(model, (Storm, Compass))
     folder.mkdir(exist_ok=True, parents=True)
     arrays = []
     offsets = {}
@@ -32,7 +40,7 @@ def export(path, folder, landing=None, early=False):
             key = (
                 key[7:] if key.startswith("parent.") else key.replace("head.", "storm.")
             )
-        key = key.removeprefix("straight.")
+        key = key.removeprefix("omni.").removeprefix("straight.")
         a = tensor.numpy().astype("<f4").ravel()
         assert np.isfinite(a).all()
         offsets[key] = [start, len(a)]
@@ -67,24 +75,29 @@ def export(path, folder, landing=None, early=False):
     if isinstance(model, Storm):
         info.update(yawRate=COURSE_RATE, course=True, storm=True)
     variant = "storm192" if early else "storm"
+    if isinstance(model, Compass):
+        info.update(yawRate=0.4, course=True, omni=True)
+        variant = "omni"
     if early:
         assert isinstance(model, Storm) and not landing
     if landing:
         params = json.loads(landing.read_text())
-        assert isinstance(model, (Course, Storm)) and params.get("actor", name) == name
+        assert (
+            isinstance(model, (Course, Storm, Compass))
+            and params.get("actor", name) == name
+        )
         params["actor"] = name
-        (
-            folder
-            / ("storm-brake.json" if isinstance(model, Storm) else "landing.json")
-        ).write_text(json.dumps(params, separators=(",", ":")) + "\n")
+        (folder / (variant + "-brake.json" if multi else "landing.json")).write_text(
+            json.dumps(params, separators=(",", ":")) + "\n"
+        )
         info["landing"] = True
-    (
-        folder / (variant + ".json" if isinstance(model, Storm) else "drive.json")
-    ).write_text(json.dumps(info, indent=2) + "\n")
+    (folder / (variant + ".json" if multi else "drive.json")).write_text(
+        json.dumps(info, indent=2) + "\n"
+    )
     gen = torch.Generator().manual_seed(3167)
     h = torch.zeros(1, 1, 96)
     vectors = []
-    for i in range(27 if isinstance(model, Storm) else 12):
+    for i in range(27 if multi else 12):
         x = torch.randn(1, 1, 100, generator=gen)
         x[0, 0, 97:] = torch.tensor([float(i % 2), 0.0, 0.0])
         if isinstance(model, Arc) and i % 2:
@@ -92,7 +105,7 @@ def export(path, folder, landing=None, early=False):
         if isinstance(model, Course):
             x[0, 0, 99] = COURSE_RATE * ((i % 3) - 1) if i % 2 else 0
             x = torch.cat((x, torch.randn(1, 1, 1, generator=gen) * 0.4), -1)
-        if isinstance(model, Storm):
+        if multi:
             x[0, 0, 97:] = torch.tensor(
                 [[-0.65, 0.0, 1.0][i // 9], 0.6 * ((i // 3) % 3 - 1), 0.4 * (i % 3 - 1)]
             )
@@ -100,10 +113,9 @@ def export(path, folder, landing=None, early=False):
         y, h = model(x, h)
         expected = np.r_[neutral + scale * y[0, 0].numpy().clip(-1, 1), h[0, 0].numpy()]
         vectors.append([x.flatten().tolist(), expected.tolist()])
-    (
-        folder
-        / (variant + "-vectors.json" if isinstance(model, Storm) else "vectors.json")
-    ).write_text(json.dumps(vectors) + "\n")
+    (folder / (variant + "-vectors.json" if multi else "vectors.json")).write_text(
+        json.dumps(vectors) + "\n"
+    )
     print(name, len(raw), info["source"])
 
 

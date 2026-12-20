@@ -15,16 +15,28 @@ from arc_net import Arc
 from command_net import Actor
 from course import Course
 from storm import Storm
+from omni import Omni
+from compass import Compass
 from transitions import Transition
 
 
-def recover(output, parent=False, arc=False, course05=False, storm=False, early=False):
+def recover(
+    output,
+    parent=False,
+    arc=False,
+    course05=False,
+    storm=False,
+    early=False,
+    omni=False,
+):
     folder = ROOT / "viewer/public/drive"
     meta = json.loads(
         (
             folder
             / (
-                "storm192.json"
+                "omni.json"
+                if omni
+                else "storm192.json"
                 if early
                 else "storm.json"
                 if storm
@@ -44,6 +56,9 @@ def recover(output, parent=False, arc=False, course05=False, storm=False, early=
     actor = Arc(Transition(Actor()))
     if meta.get("course"):
         actor = Course(actor)
+    if omni:
+        assert not parent
+        actor = Compass(Omni(actor))
     if storm:
         assert not parent
         actor = Storm(actor)
@@ -53,7 +68,7 @@ def recover(output, parent=False, arc=False, course05=False, storm=False, early=
             key = (
                 key[7:] if key.startswith("parent.") else key.replace("head.", "storm.")
             )
-        start, n = meta["offsets"][key.removeprefix("straight.")]
+        start, n = meta["offsets"][key.removeprefix("omni.").removeprefix("straight.")]
         assert val.numel() == n
         val.copy_(torch.from_numpy(data[start : start + n].copy()).reshape_as(val))
     output.parent.mkdir(exist_ok=True, parents=True)
@@ -71,5 +86,6 @@ if __name__ == "__main__":
     group.add_argument("--course05", action="store_true", help="Use Command 05")
     group.add_argument("--storm", action="store_true")
     group.add_argument("--early", action="store_true", help="Restore Storm 192")
+    group.add_argument("--omni", action="store_true")
     a = p.parse_args()
-    recover(a.output, a.parent, a.arc, a.course05, a.storm or a.early, a.early)
+    recover(a.output, a.parent, a.arc, a.course05, a.storm or a.early, a.early, a.omni)

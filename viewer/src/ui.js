@@ -24,7 +24,8 @@ const TOOLS = [
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
 const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
-const stormMode=drivingMode&&new URLSearchParams(location.search).get('model')==='07';
+const omniMode=drivingMode&&new URLSearchParams(location.search).get('model')==='08';
+const stormMode=omniMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='07');
 const KEYS = [
   ...(stormMode ? [['W / S','Forward / reverse'],['A / D','Strafe left / right'],['Q / E','Rotate left / right'],['Sticks','Left: travel, right: turn']] : drivingMode ? [['W', 'Hold to walk, release to idle'], ['A / D', 'Steer while walking'], ['Stick', 'Push up, then angle left or right']] : []),
   ['Space', 'Start, pause or resume'],
@@ -32,6 +33,7 @@ const KEYS = [
   ['R', 'Reset to rest'],
   ['.', 'Step one tick'],
   ['B', 'Throw a ball'],
+  ['N','Nuke · simulated shockwave'],
   ['F', 'Recenter camera'],
   ['Drag', 'Orbit camera'],
   ['Wheel', 'Zoom'],
@@ -46,6 +48,7 @@ const I = {
   orbit: '<ellipse cx="12" cy="12" rx="9.5" ry="4"/><path d="M12 2.5v3M12 18.5v3"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M18.5 6.2l2.6.9-.8 2.6"/>',
   push: '<path d="M5 3.5l5.6 16 2.3-6.6 6.6-2.3z"/><path d="M14.5 14.5l5 5"/>',
   ball: '<circle cx="15" cy="12" r="5.5"/><path d="M2.5 9h4.5M2 12h5M2.5 15h4.5"/>',
+  blast: '<circle cx="12" cy="12" r="2" fill="currentColor"/><path fill="currentColor" stroke="none" d="M8.5 12H2a10 10 0 0 1 5-8.66L10.25 9A3.5 3.5 0 0 0 8.5 12ZM13.75 9 17 3.34A10 10 0 0 1 22 12h-6.5A3.5 3.5 0 0 0 13.75 9ZM10.25 15a3.5 3.5 0 0 0 3.5 0L17 20.66a10 10 0 0 1-10 0Z"/>',
   hit: '<path d="M3 12h8.5"/><path d="M8.5 8.5L12 12l-3.5 3.5"/><rect x="14.5" y="4" width="6" height="16" rx="1.5"/>',
   view: '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="12" r="2.5"/>',
   follow: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>',
@@ -177,6 +180,7 @@ function template() {
       </div>
       <span class="rail-sep" aria-hidden="true"></span>
       <button type="button" class="rbtn" data-act="hit" data-gate aria-label="Side push. One click lateral impulse" data-tip="Side push" data-tip-pos="right">${icon('hit')}</button>
+      <button type="button" class="rbtn" data-act="blast" data-gate aria-label="Nuke. Simulated shockwave" data-tip="Nuke  N" data-tip-pos="right" style="color:#d84a20">${icon('blast')}</button>
       <button type="button" class="rbtn" data-act="view" aria-label="Recenter camera" data-tip="Recenter  F" data-tip-pos="right">${icon('view')}</button>
       <button type="button" class="rbtn" data-toggle="follow" aria-pressed="false" aria-label="Camera follows robot" data-tip="Follow" data-tip-pos="right">${icon('follow')}</button>
     </div>
@@ -230,8 +234,11 @@ function template() {
     </section>
 
     <section class="sec" aria-labelledby="h-policy">
-      <a class="ghost" href="${drivingMode ? './' : '?drive=1'}" title="Opens a fresh simulation">${drivingMode ? 'Open motion lab' : 'Drive Kestrel'} ↗</a>
-      ${drivingMode ? `<a class="ghost" href="${stormMode?'?drive=1':'?drive=1&model=07'}">${stormMode?'Drive 06':'Storm 07 · experimental'} ↗</a>`:''}
+      <nav class="row" aria-label="Other controllers">
+        <a class="ghost" href="${drivingMode ? './' : '?drive=1'}" title="Opens a fresh simulation">${drivingMode ? 'Open motion lab' : 'Drive Kestrel'} ↗</a>
+        ${drivingMode ? `<a class="ghost" href="${stormMode?'?drive=1':'?drive=1&model=07'}">${stormMode?'Drive 06':'Storm 07'} ↗</a>
+        <a class="ghost" href="${omniMode?'?drive=1&model=07':'?drive=1&model=08'}">${omniMode?'Storm 07':'Omni 08'} ↗</a>`:''}
+      </nav>
       <header class="sec-head"><h2 id="h-policy">Policy</h2><span class="sec-meta">Checkpoint <span class="mono" data-o="ckpt">-</span></span></header>
       <div class="ticks" role="radiogroup" aria-labelledby="h-policy" data-o="checkpoints"></div>
       <div class="field">
@@ -679,11 +686,11 @@ export function createUI(onAction = () => {}) {
       }
     }
     if(stormMode) {
-      q('#h-policy').textContent=new URLSearchParams(location.search).get('step')==='192'?'Storm 07 · 192':'Storm 07 · 320';
+      q('#h-policy').textContent = omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
       const c=s.trial||s.request||{velocity:0,side:0,turn:0};
       q('#h-policy + .sec-meta').textContent=`${Math.round(1000*c.velocity)} / ${Math.round(1000*c.side)} mm/s · ${c.turn.toFixed(2)} rad/s`;
       q('label[for="k-clip"]').textContent='Requested motion · experimental';
-      if(s.tool==='orbit'&&!s.goal) toolHint.textContent=s.braking?'Braking · finishing step':s.trial?`Stress · μ ${(c.friction??s.friction).toFixed(2)} · ${Math.hypot(c.fx||0,c.wind??s.wind).toFixed(2)} N · ${s.clip==='weather'?'manual':'move to override'}`:'W/S forward/back · A/D strafe · Q/E turn';
+      if(s.tool==='orbit'&&!s.goal) toolHint.textContent=s.braking?'Braking · finishing step':s.trial?`${c.attack!==undefined?`Hunt ${c.attack}`:'Stress'} · μ ${(c.friction??s.friction).toFixed(2)} · ${Math.hypot(c.fx||0,c.wind??s.wind).toFixed(2)} N · ${s.clip==='weather'?'manual':'move to override'}`:'W/S forward/back · A/D strafe · Q/E turn';
     }
     // policy
     if (changed('checkpoints', s.checkpoints || [])) {

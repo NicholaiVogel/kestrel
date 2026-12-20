@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from compass import restore as omni_restore
 from endurance import ROOT, build, decode, native
 from landing import Handoff
 from steering import load
@@ -168,8 +169,14 @@ def evaluate(args):
         key = path.parent.name + "-" + path.stem
         weights = load(path)
         x = cmd.copy()
-        if "parent.head.weight" in weights:
-            model = restore(weights)
+        if (
+            "intent.weight" in weights or "adapter" in weights
+        ) or "parent.head.weight" in weights:
+            model = (
+                omni_restore(weights)
+                if ("intent.weight" in weights or "adapter" in weights)
+                else restore(weights)
+            )
         else:
             model = Legacy(decode(weights))
             x[:, :, 1] = 0

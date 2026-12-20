@@ -69,6 +69,7 @@ export class Plant {
     this.contacts = 0;
     this.hits = 0;
     this.pushes = [];
+    this.blast = null;
     this.ball = false;
     this.fallen = false;
     this.power = 0;
@@ -93,6 +94,20 @@ export class Plant {
     }
   }
   disturbance({ kind, body = 1, direction, point, impulse }, gravity) {
+    if (kind === "blast") {
+      if (this.blast) return;
+      const norm = Math.hypot(direction[0], direction[1]) || 1;
+      const dx = direction[0] / norm,
+        dy = direction[1] / norm;
+      this.blast = {
+        age: 0,
+        x: this.w.qpos[0] - 0.19 * dx,
+        y: this.w.qpos[1] - 0.19 * dy,
+        dx,
+        dy,
+      };
+      return;
+    }
     if (kind === "ball") {
       if (!this.ball) {
         const old = this.w;
@@ -220,6 +235,19 @@ export class Plant {
     external.fill(0);
     external[6] = fx;
     external[7] = wind;
+    if (this.blast) {
+      const b = this.blast;
+      // One cartoon knockback pulse, never a velocity or pose override.
+      if (b.age === 18) {
+        this.pushes.push({
+          body: 1,
+          point: [qpos[0], qpos[1], qpos[2] + 0.051],
+          force: [16 * b.dx, 16 * b.dy, 24],
+          remaining: 3,
+        });
+      }
+      if (++b.age >= 98) this.blast = null;
+    }
     for (const p of this.pushes) {
       const k = p.body * 6;
       for (let i = 0; i < 3; i++) external[k + i] += p.force[i];
@@ -354,6 +382,7 @@ export class Plant {
       xyz: xpos.slice(),
       rot: xquat.slice(),
       ball: this.ball,
+      blast: this.blast ? { ...this.blast } : null,
     };
   }
 }
