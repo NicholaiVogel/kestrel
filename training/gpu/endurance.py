@@ -1,0 +1,261 @@
+"""Independent native physics, fixed-duration command and ground recovery tests."""
+
+import argparse
+import ctypes as ct
+import json
+import os
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+import torch
+from command_net import waypoint
+from command_replay import ROOT, Actor, build, observe
+
+WALK = ["forward", "slow", "fast", "idle", "stop", "delay", "restart", "point"]
+RISE = ["front", "back", "side-a", "side-b"]
+
+
+def swings(z):
+    events = []
+    for leg in range(2):
+        load = z[:, 11 + leg * 2 : 13 + leg * 2].sum(1)
+        bounds = np.diff(np.r_[0, (load < 0.05).astype(int), 0])
+        for a, b in zip(np.flatnonzero(bounds == 1), np.flatnonzero(bounds == -1)):
+            if a == 0 or b == len(z) or b - a < 5:
+                continue
+            if z[a:b, 9 + leg].max() > 0.002 and z[b, 7 + leg] - z[a, 7 + leg] > 0.01:
+                events.append((int(b), "RL"[leg]))
+    return sorted(events)
+
+
+def judge(z, task):
+    bad = np.flatnonzero(z[:, 22])
+    n = int(bad[0]) if len(bad) else len(z)
+    xy = z[:, 1:3]
+    events = swings(z[:n])
+    seq = "".join(k for _, k in events)
+    stride = len(seq) >= 4 and "L" in seq and "R" in seq
+    success = not len(bad)
+    drift = float(np.linalg.norm(xy[250:] - xy[250], axis=-1).max())
+    if task in ("rise", *RISE):
+        success = not z[-50:, 22].any() and (z[-50:, 11:15].sum(1) > 0.5).mean() > 0.9
+    elif task == "idle":
+        success &= np.linalg.norm(xy, axis=1).max() < 0.025
+    elif task == "stop":
+        success &= stride and xy[199, 0] > 0.20 and drift < 0.05
+    elif task == "point":
+        success &= stride and np.linalg.norm(xy[-25:] - [0.4, 0], axis=1).max() < 0.04
+    else:
+        if task == "delay":
+            success &= np.linalg.norm(xy[:100], axis=1).max() < 0.025
+        if task == "restart":
+            success &= (
+                np.linalg.norm(xy[200:300] - xy[200], axis=1).max() < 0.05
+                and xy[-1, 0] - xy[300, 0] > 0.20
+            )
+        expected = {"slow": 0.085, "fast": 0.115}.get(task, 0.1) * {
+            "delay": 10,
+            "restart": 9,
+        }.get(task, 12)
+        success &= (
+            stride
+            and 0.5 * expected <= xy[-1, 0] <= 1.5 * expected
+            and abs(xy[-1, 1]) < 0.2
+            and xy[-1, 0] - xy[-151, 0] > 0.10
+            and any(t >= 450 for t, _ in events)
+        )
+    return {
+        "pass": bool(success),
+        "first_fall": round((n + 1) / 50, 2) if n < len(z) else None,
+        "seq": seq,
+        "end_mm": (xy[-1] * 1000).round(2).tolist(),
+        "x4_mm": round(float(1000 * xy[199, 0]), 2),
+        "max_height_mm": round(float(z[:, 3].max() * 1000), 2),
+        "drift_after5_mm": round(1000 * drift, 2),
+        "contacts": int((z[:, 77] > 0).sum()),
+    }
+
+
+def native(plant, model, mode, seed, reps, out):
+    model.eval()
+    tasks = RISE if mode == "rise" else WALK
+    n = len(tasks) * reps
+    rng = np.random.default_rng(seed)
+    names = tasks * reps
+    plant.tick_continuous.argtypes = [ct.c_void_p] * 4 + [ct.c_int]
+    plant.tick_continuous.restype = None
+    m = mj.MjModel.from_xml_path(str(ROOT / "simulation/Inertial.xml"))
+    d = mj.MjData(m)
+    q = np.tile(np.load(ROOT / "training/data/reset.npy"), (n, 1))
+    v = np.zeros((n, 46))
+    base = q[0, m.jnt_qposadr[m.actuator_trnid[:, 0]]].copy()
+    bounds = np.array(
+        [0.32, 0.32, 0.92, 1.15, 0.69, 0.69] * 2 + [0.85, 0.5, 0.84] * 2 + [0.65, 0.46]
+    )
+    lane = np.arange(n, dtype="i")
+    cfg = np.tile(
+        [
+            1.0,
+            1.0,
+            0.83,
+            0.0015,
+            1,
+            2.5,
+            1,
+            0,
+            0,
+            16,
+            999,
+            0,
+            500,
+            20,
+            0,
+            0,
+            0.25,
+            0,
+            35,
+            4,
+        ],
+        (n, 1),
+    )
+    for j in range(1, reps):
+        rows = slice(len(tasks) * j, len(tasks) * (j + 1))
+        cfg[rows, 2] = rng.uniform(0.4, 1.2)
+        cfg[rows, 10] = rng.uniform(0.6, 3.4)
+        cfg[rows, 11] = rng.uniform(-0.5, 0.5)
+        cfg[rows, 17] = rng.uniform(-0.4, 0.4)
+        cfg[rows, 0] = rng.uniform(0.94, 1.04)
+    if mode == "rise":
+        for i in range(n):
+            q[i, 3:7] = 0
+            q[i, 3] = 2**-0.5
+            q[i, 5 if i % 4 < 2 else 4] = (-1) ** i * 2**-0.5
+            d.qpos[:] = q[i]
+            mj.mj_forward(m, d)
+            bottom = min(
+                d.geom_xpos[g, 2] - np.abs(d.geom_xmat[g, 6:]) @ m.geom_size[g]
+                for g in range(m.ngeom)
+                if m.geom_bodyid[g] and m.geom_conaffinity[g] & 1
+            )
+            q[i, 2] += 0.001 - bottom
+            if i >= 4:
+                v[i, 3:6] = rng.uniform(-0.5, 0.5, 3)
+    s = np.zeros((n, 117))
+    z = np.zeros((n, 98))
+    x = np.zeros((n, 369))
+    h = torch.zeros(1, n, 96)
+    plant.selected(
+        lane.ctypes.data,
+        cfg.ctypes.data,
+        q.ctypes.data,
+        v.ctypes.data,
+        s.ctypes.data,
+        n,
+    )
+    states = []
+    metrics = []
+    requests = []
+    actions = []
+    with torch.no_grad():
+        for tick in range(600):
+            cmd = torch.zeros(n, 3)
+            if mode == "walk":
+                cmd[:, 0] = torch.tensor(
+                    [
+                        0.1,
+                        0.085,
+                        0.115,
+                        0,
+                        0.1 * (tick < 200),
+                        0.1 * (tick >= 100),
+                        0.1 * (tick < 150 or tick >= 300),
+                        0,
+                    ]
+                    * reps
+                )
+                cmd[7::8] = waypoint(
+                    torch.tensor([0.4, 0]) - torch.Tensor(s[7::8, :2]),
+                    torch.Tensor(s[7::8, 3:7]),
+                )
+            joints = np.c_[
+                (s[:, 13:33] - base) * 2,
+                s[:, 33:53] * 0.14,
+                (s[:, 53:73] - base) * 2,
+                s[:, 73:93] * 2,
+            ]
+            obs = observe(
+                torch.Tensor(joints),
+                torch.Tensor(s[:, 93:97]),
+                torch.Tensor(s[:, 97:103]),
+                torch.Tensor(s[:, 109:117]),
+                cmd,
+            )
+            a, h = model(obs[None], h)
+            motor = np.ascontiguousarray(base + bounds * a[0].numpy().clip(-1, 1))
+            assert np.isfinite(motor).all()
+            plant.tick_continuous(
+                motor.ctypes.data, z.ctypes.data, s.ctypes.data, x.ctypes.data, n
+            )
+            assert (
+                np.isfinite(x).all() and np.max(abs(z[:, 0] - (tick + 1) * 0.02)) < 1e-6
+            )
+            metrics.append(z.copy())
+            states.append(x[: len(tasks)].copy())
+            requests.append(cmd[: len(tasks)].numpy())
+            actions.append(motor[: len(tasks)].copy())
+    result = []
+    traces = np.array(metrics)
+    for i, key in enumerate(names):
+        result.append(dict(case=key, rep=i // len(tasks), **judge(traces[:, i], key)))
+    if out:
+        np.savez_compressed(
+            out,
+            state=states,
+            metrics=traces[:, : len(tasks)],
+            commands=actions,
+            requests=requests,
+            tasks=tasks,
+        )
+    return result
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("mode", choices=["walk", "rise"])
+    p.add_argument("paths", nargs="+", type=Path)
+    p.add_argument("--reps", type=int, default=8)
+    p.add_argument("--seed", type=int, default=32291)
+    p.add_argument("--save", action="store_true")
+    p.add_argument("--out", type=Path, required=True)
+    args = p.parse_args()
+    args.out.mkdir(exist_ok=True, parents=True)
+    torch.set_num_threads(1)
+    plant = build()
+    plant.init(
+        os.fsencode(ROOT / "simulation/Inertial.xml"),
+        (8 if args.mode == "walk" else 4) * args.reps,
+        8,
+    )
+    for path in args.paths:
+        actor = Actor()
+        actor.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+        key = path.parent.name + "-" + path.stem
+        results = native(
+            plant,
+            actor,
+            args.mode,
+            args.seed,
+            args.reps,
+            args.out / (key + ".npz") if args.save else None,
+        )
+        (args.out / (key + ".json")).write_text(json.dumps(results, indent=2) + "\n")
+        print(
+            key,
+            {
+                k: sum(row["pass"] for row in results if row["case"] == k)
+                for k in dict.fromkeys(row["case"] for row in results)
+            },
+            results[0],
+            flush=True,
+        )

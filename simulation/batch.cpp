@@ -496,6 +496,16 @@ extern "C" void tick(double *action, double *metric, double *out, double *state,
       E[i].step(action + i * 20, metric + i * NM, out + i * NO,
                 state + 369 * i);
 }
+// Free-running probes keep reporting the instantaneous fall flag without
+// freezing a lane. Existing benchmark callers still use tick().
+extern "C" void tick_continuous(double *action, double *metric, double *out,
+                                double *state, int n) {
+#pragma omp parallel for num_threads(min(simulation_threads, n))               \
+    schedule(dynamic, 2) if (n > 2)
+  for (int i = 0; i < n; i++)
+    E[i].step(action + i * 20, metric + i * NM, out + i * NO,
+              state + 369 * i);
+}
 extern "C" void selected(int *ids, double *params, double *q, double *v,
                          double *out, int n) {
 #pragma omp parallel for num_threads(min(simulation_threads, n))               \

@@ -42,6 +42,11 @@ class Specialist(Train):
         pose = torch.zeros_like(f.w.i) if self.walk else (r[:, 0] * 4).long() + 1
         terrain = torch.where(r[:, 1] < 0.52, 0, (r[:, 2] * 3).long() + 1)
         f.reset(pose, terrain, min(1.0, 0.2 + self.i / 200))
+        # Plant.set initializes i from the pose bank index, not elapsed time.
+        # Command rollouts have no motion clock. Count physical ticks from zero.
+        if not self.walk:
+            assert torch.equal(f.w.i, pose - 1)
+            f.w.i.zero_()
         self.h.zero_()
         f.cmd.zero_()
         self.group = torch.bucketize(
