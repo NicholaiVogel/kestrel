@@ -139,6 +139,11 @@ def quat(a):
 
 def retarget(c):
     p, R, par = parse(c)
+    encode_pose(c, p, R, L / (c + ".npz"))
+
+
+def encode_pose(c, p, R, output):
+    """Encode 120 Hz landmarks and world orientations in the existing CMU convention."""
     N = len(p["root"])
     t = np.arange(N) / 120
     angle = lambda a: Rot.from_matrix(a).as_euler("ZYX")
@@ -225,7 +230,7 @@ def retarget(c):
         mj.mj_subtreeVel(m, d)
         mom.append(np.r_[d.subtree_angmom[1], d.subtree_linvel[1]])
     np.savez_compressed(
-        L / (c + ".npz"),
+        output,
         q=q,
         t=grid,
         frames=f,

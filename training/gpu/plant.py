@@ -13,10 +13,10 @@ def it(x):
 
 
 class Plant:
-    def __init__(self, n):
+    def __init__(self, n, factory=model):
         self.n = n
         self.gravity = ft([0.0, 0.0, 9.81])
-        cpu, self.m = model()
+        cpu, self.m = factory()
         self.cpu = cpu
         assert self.m.opt.cone == 1 and np.array_equal(
             cpu.actuator_trnid, m.actuator_trnid
@@ -67,7 +67,8 @@ class Plant:
         counter = alloc("counter", n, wp.int32)
         over = alloc("over", n, wp.int32)
         pmap = np.full(cpu.ngeom, -1, dtype=np.int32)
-        pmap[pads] = np.arange(4)
+        # World geometry inserted for terrain can shift every robot geom ID.
+        pmap[[cpu.geom(m.geom(k).name).id for k in pads]] = np.arange(4)
         qi, vi, b, pad = [
             wp.array(np.asarray(t, dtype=np.int32), dtype=wp.int32)
             for t in (qa, va, cpu.geom_bodyid, pmap)
