@@ -13,18 +13,21 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "training/gpu"))
 from arc_net import Arc
 from command_net import Actor
+from course import Course
 from transitions import Transition
 
 
-def recover(output, parent=False):
+def recover(output, parent=False, arc=False):
     folder = ROOT / "viewer/public/drive"
-    meta = json.loads((folder / "drive.json").read_text())
+    meta = json.loads((folder / ("arc.json" if arc else "drive.json")).read_text())
     raw = (folder / meta["asset"]).read_bytes()
     if meta["asset"] != "command-" + hashlib.sha256(raw).hexdigest()[:12] + ".bin":
         raise ValueError("Weight file hash mismatch")
     data = np.frombuffer(raw, dtype="<f4")
     assert np.isfinite(data).all() and len(data) == meta["weights"]
     actor = Arc(Transition(Actor()))
+    if meta.get("course"):
+        actor = Course(actor)
     state = actor.state_dict()
     for key, val in state.items():
         start, n = meta["offsets"][key.removeprefix("straight.")]
@@ -40,5 +43,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("output", type=Path)
     p.add_argument("--parent", action="store_true")
+    p.add_argument("--arc", action="store_true", help="Use Command 04")
     a = p.parse_args()
-    recover(a.output, a.parent)
+    recover(a.output, a.parent, a.arc)

@@ -4,7 +4,19 @@ import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
 const held = new Set();
-let pad = "idle";
+let pad = "idle",
+  goal = null,
+  nextGoal = 0,
+  moving = false,
+  rotation = 0;
+function setGoal(point) {
+  goal = point ? { id: ++nextGoal, point } : null;
+  moving = !!goal;
+  rotation = 0;
+  world?.marker(point);
+  if (ready) send("settings", { settings: settings(), speed: state.speed });
+  refresh();
+}
 function input() {
   const source = pad === "idle" ? state.clip : pad;
   const walking =
@@ -68,13 +80,16 @@ const ui = createUI(action),
 const refresh = () =>
   ui.update({
     ...state,
-    driving: !!input().velocity,
-    turn: input().turn,
+    driving: goal ? moving : !!input().velocity,
+    turn: goal ? rotation : input().turn,
+    goal: !!goal,
     steer: !!meta?.yawRate,
+    course: !!meta?.course,
   });
 refresh();
 const settings = () => ({
   ...input(),
+  goal,
   gravity: state.gravity,
   wind: state.wind,
   friction: state.friction,
@@ -134,6 +149,10 @@ worker.onmessage = ({ data: d }) => {
   if (d.type === "frame") {
     const f = d.data;
     world.update(f);
+    if (goal && f.goal === goal.id) {
+      moving = !!f.command;
+      rotation = f.turn;
+    }
     state.backend = d.backend;
     for (const k of [
       "time",
@@ -153,6 +172,12 @@ worker.onmessage = ({ data: d }) => {
 };
 function disturb(value) {
   if (!ready || state.status === "Error") return;
+  if (value.kind === "goal") {
+    if (pad !== "idle" || held.size) return;
+    state.clip = "idle";
+    setGoal(value.point);
+    return;
+  }
   send("disturb", { value: { ...value, impulse: state.impulse } });
 }
 function throttle(code, on) {
@@ -162,6 +187,7 @@ function throttle(code, on) {
     held.has(code) === on
   )
     return;
+  if (on && goal) setGoal(null);
   if (on) held.add(code);
   else held.delete(code);
   if (ready) send("settings", { settings: settings(), speed: state.speed });
@@ -171,6 +197,7 @@ function action(key, value) {
   if (drive && key === "clip") {
     state.clip = value;
     held.clear();
+    if (goal) setGoal(null);
     if (ready) send("settings", { settings: settings(), speed: state.speed });
     refresh();
     return;
@@ -233,6 +260,7 @@ function action(key, value) {
     return;
   }
   if (key === "reset") {
+    if (goal) setGoal(null);
     send("reset");
     transport = state.status = "Ready";
     state.message = "";
@@ -252,6 +280,10 @@ window.addEventListener("keydown", (e) => {
     e.defaultPrevented
   )
     return;
+  if (e.code === "Escape" && goal) {
+    setGoal(null);
+    return;
+  }
   if (e.code === "Space" && e.target.closest("button")) return;
   if (drive && ["KeyW", "KeyA", "KeyD"].includes(e.code)) {
     e.preventDefault();
@@ -280,6 +312,7 @@ window.addEventListener("keyup", (e) => {
 function updatePad(next) {
   if (pad === next) return;
   pad = next;
+  if (next !== "idle" && goal) setGoal(null);
   if (ready) send("settings", { settings: settings(), speed: state.speed });
   refresh();
 }
@@ -302,7 +335,13 @@ async function boot() {
   if (!r.ok) throw Error("Lab settings unavailable");
   meta = await r.json();
   if (drive) {
-    const asset = await fetch(base + "drive/drive.json", { cache: "no-store" });
+    const manifest =
+      new URLSearchParams(location.search).get("model") === "04"
+        ? "arc"
+        : "drive";
+    const asset = await fetch(base + `drive/${manifest}.json`, {
+      cache: "no-store",
+    });
     if (!asset.ok || !asset.headers.get("content-type")?.includes("json"))
       throw Error(
         "The driving model could not be loaded. Reload the page to try again.",

@@ -1,0 +1,93 @@
+{
+  "weights": 109764,
+  "offsets": {
+    "basis": [
+      0,
+      40
+    ],
+    "center": [
+      40,
+      20
+    ],
+    "core.encoder.0.weight": [
+      60,
+      12800
+    ],
+    "core.encoder.0.bias": [
+      12860,
+      128
+    ],
+    "core.encoder.2.weight": [
+      12988,
+      12288
+    ],
+    "core.encoder.2.bias": [
+      25276,
+      96
+    ],
+    "core.cell.weight_ih_l0": [
+      25372,
+      27648
+    ],
+    "core.cell.weight_hh_l0": [
+      53020,
+      27648
+    ],
+    "core.cell.bias_ih_l0": [
+      80668,
+      288
+    ],
+    "core.cell.bias_hh_l0": [
+      80956,
+      288
+    ],
+    "core.out.weight": [
+      81244,
+      1920
+    ],
+    "core.out.bias": [
+      83164,
+      20
+    ],
+    "delta.0.weight": [
+      83184,
+      18816
+    ],
+    "delta.0.bias": [
+      102000,
+      96
+    ],
+    "delta.2.weight": [
+      102096,
+      6144
+    ],
+    "delta.2.bias": [
+      108240,
+      64
+    ],
+    "delta.4.weight": [
+      108304,
+      1280
+    ],
+    "delta.4.bias": [
+      109584,
+      20
+    ],
+    "turn.weight": [
+      109604,
+      120
+    ],
+    "neutral": [
+      109724,
+      20
+    ],
+    "scale": [
+      109744,
+      20
+    ]
+  },
+  "asset": "command-c455c0165683.bin",
+  "drive": true,
+  "source": "59ba9a778fde437977e5afac94fb60ba6b9a4172f8c14c0915ecbd5c4cab66cc",
+  "yawRate": 0.24
+}

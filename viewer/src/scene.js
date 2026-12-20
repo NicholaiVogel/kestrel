@@ -1,4 +1,5 @@
 import * as T from "three";
+import { radius } from "./aim.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
@@ -391,6 +392,29 @@ export async function scene(canvas, base, meta, interact, hover) {
     ray.setFromCamera(uv, camera);
     return ray.intersectObjects(meshes, false)[0];
   }
+  // A ground marker is visual only: no additional collision geometry.
+  const goal = new T.Group();
+  const ink = new T.MeshBasicMaterial({ color: 0xe44a20, side: T.DoubleSide });
+  goal.add(
+    new T.Mesh(new T.RingGeometry(radius - 0.005, radius, 80), ink),
+    new T.Mesh(new T.CircleGeometry(0.008, 24), ink),
+  );
+  goal.visible = false;
+  scene.add(goal);
+  if (meta.course)
+    canvas.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!e.shiftKey || e.button !== 0 || tool !== "orbit") return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        canvas.focus();
+        if (pick(e)) return;
+        const hit = ray.intersectObject(ground, false)[0];
+        if (hit) interact({ kind: "goal", point: [hit.point.x, hit.point.y] });
+      },
+      true,
+    );
   function strike(kind, hit) {
     if (!frame) return;
     const point =
@@ -463,6 +487,11 @@ export async function scene(canvas, base, meta, interact, hover) {
   return {
     update,
     view,
+    marker(point) {
+      goal.visible = !!point;
+      if (point) goal.position.set(...point, 0.00065);
+      needs = true;
+    },
     throwBall: () => strike("ball"),
     settings(s) {
       tool = s.tool;

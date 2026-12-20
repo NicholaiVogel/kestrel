@@ -1,7 +1,7 @@
 // Command-only inference. No animation samples, phase or privileged position.
 const vec = (n) => new Float32Array(n);
-export function feedback(plant, velocity, yaw = 0) {
-  const s = vec(100),
+export function feedback(plant, velocity, yaw = 0, target) {
+  const s = vec(target === undefined ? 100 : 101),
     { qpos, qvel } = plant.w;
   for (let i = 0; i < 20; i++) {
     const [q, v] = plant.joints[i],
@@ -23,6 +23,11 @@ export function feedback(plant, velocity, yaw = 0) {
   for (let i = 0; i < 8; i++) s[89 + i] = plant.pressure[i] * 0.45;
   s[97] = velocity * 10;
   s[99] = yaw;
+  if (target !== undefined) {
+    const diff =
+      target - Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+    s[100] = Math.atan2(Math.sin(diff), Math.cos(diff));
+  }
   for (let i = 0; i < 100; i++) s[i] = Math.max(-5, Math.min(5, s[i]));
   return s;
 }
@@ -47,9 +52,10 @@ export function commandActor(meta, weights) {
     return y;
   }
   return (x, memory) => {
+    const error = x[100];
     const yaw = meta.yawRate ? x[99] / meta.yawRate : 0;
     if (meta.yawRate) {
-      x = x.slice();
+      x = x.slice(0, 100);
       x[99] = 0;
     }
     const z = layer("core.encoder.2", layer("core.encoder.0", x));
@@ -72,7 +78,7 @@ export function commandActor(meta, weights) {
       false,
     );
     for (let i = 0; i < 20; i++) y[i] += (1 - x[97]) * delta[i];
-    if (yaw) {
+    if (yaw || meta.course) {
       const z = [1, 0, 0];
       for (let k = 0; k < 2; k++) {
         let sum = 0;
@@ -80,13 +86,26 @@ export function commandActor(meta, weights) {
           sum += (y[j] - w.center[j]) * w.basis[k * 20 + j];
         z[k + 1] = Math.max(-2, Math.min(2, sum));
       }
-      for (let i = 0; i < 20; i++) {
-        const off = i * 6 + (yaw < 0 ? 3 : 0);
-        const weights = w["turn.weight"];
-        y[i] +=
-          Math.abs(yaw) *
-          (weights[off] + z[1] * weights[off + 1] + z[2] * weights[off + 2]);
-      }
+      if (meta.course) {
+        const f = [
+          ...z,
+          ...z.map((v) => v * yaw),
+          ...z.map((v) => v * Math.tanh(4 * error)),
+        ];
+        for (let i = 0; i < 20; i++) {
+          let offset = 0;
+          for (let k = 0; k < 9; k++)
+            offset += w["head.weight"][i * 9 + k] * f[k];
+          y[i] += x[97] * offset;
+        }
+      } else
+        for (let i = 0; i < 20; i++) {
+          const off = i * 6 + (yaw < 0 ? 3 : 0);
+          const weights = w["turn.weight"];
+          y[i] +=
+            Math.abs(yaw) *
+            (weights[off] + z[1] * weights[off + 1] + z[2] * weights[off + 2]);
+        }
     }
     for (let i = 0; i < 20; i++)
       result[i] = w.neutral[i] + w.scale[i] * Math.max(-1, Math.min(1, y[i]));

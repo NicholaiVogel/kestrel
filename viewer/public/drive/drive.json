@@ -1,5 +1,5 @@
 {
-  "weights": 109764,
+  "weights": 109824,
   "offsets": {
     "basis": [
       0,
@@ -73,21 +73,22 @@
       109584,
       20
     ],
-    "turn.weight": [
+    "head.weight": [
       109604,
-      120
+      180
     ],
     "neutral": [
-      109724,
+      109784,
       20
     ],
     "scale": [
-      109744,
+      109804,
       20
     ]
   },
-  "asset": "command-c455c0165683.bin",
+  "asset": "command-97bee007467d.bin",
   "drive": true,
-  "source": "59ba9a778fde437977e5afac94fb60ba6b9a4172f8c14c0915ecbd5c4cab66cc",
-  "yawRate": 0.24
+  "source": "bee60fe950e43a23c0c0168000885788690b02e21f70064ad1f612d22ccac731",
+  "yawRate": 0.12,
+  "course": true
 }

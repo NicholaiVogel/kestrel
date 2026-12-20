@@ -9,7 +9,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 import torch
-from arc_net import restore as decode
+from course import Course, unpack as decode
 from command_net import waypoint
 from command_replay import ROOT, build, observe
 from transitions import tilted
@@ -90,6 +90,7 @@ def native(
     tilt_angles=None,
     restart_pairs=None,
     profiles=None,
+    course_feedback=False,
 ):
     model.eval()
     tasks = RISE if mode == "rise" else WALK
@@ -177,6 +178,11 @@ def native(
     z = np.zeros((n, 98))
     x = np.zeros((n, 369))
     h = torch.zeros(1, n, 96)
+    if course_feedback:
+        from command_net import heading
+        from course import wrap
+
+        desired = torch.zeros(n)
     plant.selected(
         lane.ctypes.data,
         cfg.ctypes.data,
@@ -229,6 +235,10 @@ def native(
                 torch.Tensor(s[:, 109:117]),
                 cmd,
             )
+            if course_feedback:
+                error = wrap(desired - heading(torch.Tensor(s[:, 93:97])))
+                obs = torch.cat((obs, error[:, None]), dim=-1)
+                desired += cmd[:, 2] * 0.02
             a, h = model(obs[None], h)
             motor = np.ascontiguousarray(base + bounds * a[0].numpy().clip(-1, 1))
             assert np.isfinite(motor).all()
@@ -374,6 +384,7 @@ if __name__ == "__main__":
             stop_ticks,
             angles,
             pairs,
+            course_feedback=isinstance(actor, Course),
         )
         (args.out / (key + ".json")).write_text(json.dumps(results, indent=2) + "\n")
         print(

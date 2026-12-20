@@ -335,8 +335,7 @@ export class Plant {
       qvel.some((v) => !Number.isFinite(v) || Math.abs(v) > 1000)
     )
       throw Error("Unstable physics. Reset the trial.");
-    this.fallen =
-      qpos[2] < 0.143 || xmat[17] < 0.77 || Math.abs(xmat[12]) > 0.77 || other;
+    this.fallen = qpos[2] < 0.143 || xmat[17] < 0.77 || other;
   }
   frame() {
     const { qpos, xmat, xpos, xquat } = this.w;

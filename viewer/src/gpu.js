@@ -1,9 +1,9 @@
 import shader from "./infer.wgsl?raw";
 import commandShader from "./drive.wgsl?raw";
 export async function createGpu(meta) {
-  const obsSize = meta.drive ? 100 : 295,
+  const obsSize = meta.drive ? (meta.course ? 101 : 100) : 295,
     outSize = meta.drive ? 116 : 84,
-    inputSize = meta.drive ? 196 : 359;
+    inputSize = obsSize + outSize - 20;
   const adapter = await navigator.gpu?.requestAdapter({
     powerPreference: "high-performance",
   });
@@ -23,9 +23,16 @@ export async function createGpu(meta) {
   );
   if (meta.drive && !meta.yawRate)
     Object.assign(map, { turn_weight: 0, center: 0, basis: 0 });
+  if (meta.drive) {
+    map.head_weight ??= 0;
+    map.turn_weight ??= 0;
+  }
   const code = (
     meta.drive
-      ? commandShader.replace("YAW_RATE", String(meta.yawRate || 1.0) + "f")
+      ? commandShader
+          .replace("COURSE_ENABLED", String(!!meta.course))
+          .replaceAll("OBS_LEN", obsSize + "u")
+          .replaceAll("YAW_RATE", String(meta.yawRate || 1.0) + "f")
       : shader
   ).replace(/\$(\w+)/g, (_, name) => {
     if (!(name in map)) throw Error(name);

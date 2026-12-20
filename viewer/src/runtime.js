@@ -2,6 +2,7 @@ import load from "@mujoco/mujoco";
 import wasm from "@mujoco/mujoco/mujoco.wasm?url";
 import { commandActor, feedback } from "./drive.js";
 import { cpuActor } from "./policy.js";
+import { aim } from "./aim.js";
 import { Plant } from "./plant.js";
 import { createGpu } from "./gpu.js";
 
@@ -18,10 +19,23 @@ let plant,
 const cache = new Map();
 let timer,
   activeGpu,
-  velocity = 0;
-function sense() {
+  targetYaw = 0,
+  velocity = 0,
+  parked = null;
+function request() {
+  const g = settings.goal;
+  if (!g) return { velocity, turn: settings.turn || 0 };
+  if (parked === g.id) return { velocity: 0, turn: 0 };
+  return aim(g.point, plant.w.qpos, targetYaw);
+}
+function sense(command = request()) {
   return meta.drive
-    ? feedback(plant, velocity, settings.turn || 0)
+    ? feedback(
+        plant,
+        command.velocity,
+        command.turn,
+        meta.course ? targetYaw : undefined,
+      )
     : plant.observation(clip, clipStart);
 }
 let running = false,
@@ -36,8 +50,10 @@ const send = (type, payload = {}) => postMessage({ type, epoch, ...payload });
 function frame() {
   const data = plant.frame();
   if (meta.drive) {
-    data.command = velocity;
-    data.turn = settings.turn || 0;
+    const cmd = request();
+    data.command = cmd.velocity;
+    data.turn = cmd.turn;
+    if (settings.goal) data.goal = settings.goal.id;
     data.referenceTick = 0;
   } else data.referenceTick = (plant.tick - clipStart) % (clip.length / 197);
   send("frame", { data, backend, info: backendInfo });
@@ -59,6 +75,7 @@ function stop() {
 function reset() {
   stop();
   plant.reset();
+  targetYaw = 0;
   clipStart = 0;
   mem.fill(0);
   frame();
@@ -75,7 +92,9 @@ async function pump() {
   busy = true;
   const s = sequence;
   try {
-    const obs = sense();
+    const cmd = request(),
+      goal = settings.goal;
+    const obs = sense(cmd);
     let action;
     if (backend !== "CPU") {
       try {
@@ -94,6 +113,9 @@ async function pump() {
     if (!action.every(Number.isFinite)) throw Error("Non-finite motor output");
     mem.set(action.subarray(20));
     plant.advance(action, settings);
+    // Commit only the command actually consumed, never a cancelled GPU readback.
+    if (meta.course) targetYaw += 0.02 * obs[99];
+    if (goal && !cmd.velocity) parked = goal.id;
     frame();
     if (stepOnce) running = false;
     due = Math.max(performance.now(), due + 20 / speed);

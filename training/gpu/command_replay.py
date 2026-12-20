@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from arc_net import restore as decode
-from command_net import observe
+from course import Course, unpack as decode, wrap
+from command_net import observe, heading
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "simulation"))
@@ -68,11 +68,16 @@ def run(path, velocity, ticks, save=None):
         s.ctypes.data,
         1,
     )
+    import ctypes as ct
+
+    plant.tick_continuous.argtypes = [ct.c_void_p] * 4 + [ct.c_int]
+    plant.tick_continuous.restype = None
     h = torch.zeros(1, 1, 96)
     history = []
     controls = []
     metrics = []
     request = torch.tensor([velocity], dtype=torch.float32)
+    desired = torch.zeros(1)
     for _ in range(ticks):
         j = np.r_[
             (s[13:33] - base) * 2, s[33:53] * 0.14, (s[53:73] - base) * 2, s[73:93] * 2
@@ -84,10 +89,16 @@ def run(path, velocity, ticks, save=None):
             ],
             request,
         )
+        if isinstance(actor, Course):
+            error = wrap(desired - heading(torch.Tensor(s[None, 93:97])))
+            obs = torch.cat((obs, error[:, None]), dim=-1)
+            desired += request[:, 2] * 0.02
         a, h = actor(obs[None], h)
         cmd = base + width * a[0, 0].numpy().clip(-1, 1)
         assert np.isfinite(cmd).all()
-        plant.tick(cmd.ctypes.data, z.ctypes.data, s.ctypes.data, x.ctypes.data, 1)
+        plant.tick_continuous(
+            cmd.ctypes.data, z.ctypes.data, s.ctypes.data, x.ctypes.data, 1
+        )
         history.append(x.copy())
         metrics.append(z.copy())
         controls.append(cmd)

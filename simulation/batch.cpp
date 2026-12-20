@@ -211,7 +211,8 @@ struct Env {
       out[73 + i] = T[i];
     }
   }
-  void step(double *action, double *metric, double *out, double *state) {
+  void step(double *action, double *metric, double *out, double *state,
+            bool straight_benchmark = true) {
     double t = j * .02, curx = d->qpos[0], halt = 0;
     A z{};
     double low[2] = {1, 1}, high[2] = {}, maxload[2] = {},
@@ -374,8 +375,10 @@ struct Env {
     mj_forward(m, d);
     mj_subtreeVel(m, d);
     double *a = d->xmat + 9;
-    done = d->qpos[2] < .143 || a[8] < .77 || abs(a[3]) > .77 || other > 0 ||
-           !isfinite(d->qpos[2]);
+    // a[3] is the lateral component of the forward axis, not a tilt.
+    // Preserve the original heading limit only for fixed reference trials.
+    done = d->qpos[2] < .143 || a[8] < .77 || other > 0 ||
+           !isfinite(d->qpos[2]) || (straight_benchmark && abs(a[3]) > .77);
     double tot = 0;
     for (double f : force)
       tot += f;
@@ -504,7 +507,7 @@ extern "C" void tick_continuous(double *action, double *metric, double *out,
     schedule(dynamic, 2) if (n > 2)
   for (int i = 0; i < n; i++)
     E[i].step(action + i * 20, metric + i * NM, out + i * NO,
-              state + 369 * i);
+              state + 369 * i, false);
 }
 extern "C" void selected(int *ids, double *params, double *q, double *v,
                          double *out, int n) {

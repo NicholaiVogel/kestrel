@@ -1,6 +1,6 @@
 # Command 04: experimental steering
 
-[Drive Kestrel](https://kestrel-lab.pages.dev/?drive=1) · [Motion lab](https://kestrel-lab.pages.dev/)
+[Drive Kestrel](https://kestrel-lab.pages.dev/?drive=1&model=04) · [Motion lab](https://kestrel-lab.pages.dev/)
 
 From rest, hold W and A together and press Space. Try W and D after resetting with R. The steering input requests a curved walk, not an in-place turn. Release A or D to request straight walking. Releasing W requests idle when the preset is Idle. Use Space to pause the simulator. Long turns usually end in falls. This policy is for simulation, not powered hardware.
 
@@ -12,25 +12,27 @@ The two population searches used 7,864,320 and 9,732,096 simulator transitions r
 
 ## Native evaluation
 
+Corrected after Command 05: the original straight-line heading limit classified some upright turns as falls. These rows use the continuous fall criterion on the same seed. See [Command 05](COMMAND05.md) for a paired comparison on another seed.
+
 We used a new seed, one nominal run and 15 variations per case, changing friction, torque and pushes. The nominal condition also occurs in development. Six- and twelve-second scores are prefixes of the same trials. Passing requires no fall, at least four foot unloads with both feet represented, positive body-frame progress averaging above 45 mm/s, a sideways offset over 25 mm in the commanded direction and 50–150% of the requested heading change. Heading uses the last 0.4 s mean; this is a broad gate, not precise path tracking. Foot unloads require five samples below 0.05 N and over 2 mm of clearance.
 
 | Turn request | 6 s | 12 s |
 | --- | ---: | ---: |
-| Left from start | 16/16 | 0/16 |
-| Right from start | 15/16 | 0/16 |
-| Left starting at 1.5 s | 8/16 | 0/16 |
-| Right starting at 1.5 s | 0/16 | 2/16 |
+| Left from start | 16/16 | 1/16 |
+| Right from start | 15/16 | 3/16 |
+| Left starting at 1.5 s | 8/16 | 2/16 |
+| Right starting at 1.5 s | 0/16 | 4/16 |
 | Left from 1.0 to 4.2 s | 14/16 | 0/16 |
 | Right from 1.0 to 4.2 s | 3/16 | 0/16 |
 
-All 32 continuous turns from rest remained upright at six seconds; only one remained upright at twelve. Nominal left and right reached approximately +33° and −26° at six seconds. The nominal straight trajectory matched Command 03 exactly, including its heading drift. The original forward test and this heading test have different criteria.
+All 32 continuous turns from rest remained upright at six seconds; five remained upright at twelve. Nominal left and right reached approximately +33° and −26° at six seconds. The nominal straight trajectory matched Command 03 exactly, including its heading drift. The original forward test and this heading test have different criteria.
 
 ## Reproduce
 
 Use the [CPU environment](../simulation/README.md) and run from the repository root. Browser weights are packed arrays; restoring them does not load a third-party pickle. Choose a new output path.
 
 ```sh
-python viewer/tools/recover_drive.py work/pilot.pt
+python viewer/tools/recover_drive.py work/pilot.pt --arc
 python training/gpu/command_replay.py work/pilot.pt --request .10 0 .12 --ticks 300
 python training/gpu/arc_bench.py work/pilot.pt --seed 905951 --reps 16 --rate .12 --out work/turns --save
 ```
