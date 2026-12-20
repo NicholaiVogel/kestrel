@@ -4,8 +4,10 @@ import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
 import { codes, keys, padAxes } from "./storm.js";
+const fuse =
+  drive && new URLSearchParams(location.search).get("model") === "09";
 const omni =
-  drive && new URLSearchParams(location.search).get("model") === "08";
+  fuse || (drive && new URLSearchParams(location.search).get("model") === "08");
 const storm =
   omni || (drive && new URLSearchParams(location.search).get("model") === "07");
 const bindings = storm ? codes : ["KeyW", "KeyA", "KeyD"];
@@ -60,6 +62,8 @@ const defaults = {
   friction: 0.83,
   surface: "Lab",
   impulse: 0.05,
+  outage: "off",
+  duration: 12,
 };
 const state = {
   drive,
@@ -120,6 +124,8 @@ const settings = () => ({
       ? state.clip
       : "manual",
   gravity: state.gravity,
+  outage: state.outage,
+  duration: state.duration,
   wind: state.wind,
   friction: state.friction,
 });
@@ -179,6 +185,7 @@ worker.onmessage = ({ data: d }) => {
     const f = d.data;
     world.update(f);
     state.braking = !!f.braking;
+    state.outageText = f.outageText || "";
     state.trial =
       f.trial &&
       ["weather", "patch", "mixed", "spam", "hunt"].includes(state.clip)
@@ -248,6 +255,8 @@ function action(key, value) {
   if (
     [
       "gravity",
+      "outage",
+      "duration",
       "wind",
       "surface",
       "friction",
@@ -259,6 +268,7 @@ function action(key, value) {
     ].includes(key)
   ) {
     if (key !== "defaults") state[key] = value;
+    if (["defaults", "outage", "duration"].includes(key)) state.outageText = "";
     if (key === "surface") state.friction = surfaces[value];
     world?.settings(state);
     if (ready) send("settings", { settings: settings(), speed: state.speed });
@@ -395,17 +405,19 @@ async function boot() {
   meta = await r.json();
   if (drive) {
     const version = new URLSearchParams(location.search).get("model");
-    const manifest = omni
-      ? "omni"
-      : storm
-        ? new URLSearchParams(location.search).get("step") === "192"
-          ? "storm192"
-          : "storm"
-        : version === "04"
-          ? "arc"
-          : version === "05"
-            ? "course05"
-            : "drive";
+    const manifest = fuse
+      ? "fuse"
+      : omni
+        ? "omni"
+        : storm
+          ? new URLSearchParams(location.search).get("step") === "192"
+            ? "storm192"
+            : "storm"
+          : version === "04"
+            ? "arc"
+            : version === "05"
+              ? "course05"
+              : "drive";
     const asset = await fetch(base + `drive/${manifest}.json`, {
       cache: "no-store",
     });

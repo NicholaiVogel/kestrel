@@ -31,7 +31,7 @@ def collect(source, out, seed):
     rng = np.random.default_rng(seed)
     state = load(source)
     if "adapter" in state:
-        from compass import restore
+        from vector import restore
 
         actor = restore(state)
     elif "parent.head.weight" in state:

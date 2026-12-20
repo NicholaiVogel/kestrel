@@ -24,13 +24,15 @@ SEED = 803197
 
 
 class Run:
-    def __init__(self, src, n):
+    def __init__(self, src, n, actor=None):
         torch.backends.cudnn.allow_tf32 = False
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.manual_seed(SEED)
         self.n = n
         self.f = Field(n)
-        self.actor = Omni(unpack(load(src))).cuda().train()
+        self.actor = (
+            (Omni(unpack(load(src))) if actor is None else actor).cuda().train()
+        )
         self.enemy = Enemy()
         self.snapshot = {k: v.clone() for k, v in self.actor.state_dict().items()}
         self.critic = nn.Sequential(
@@ -46,6 +48,11 @@ class Run:
                 dict(params=self.actor.delta.parameters(), lr=0.00006),
                 dict(params=self.actor.mix.parameters(), lr=0.00024),
                 dict(params=self.actor.intent.parameters(), lr=0.00024),
+                dict(params=self.critic.parameters(), lr=0.001),
+            ]
+            if actor is None
+            else [
+                dict(params=self.actor.parameters(), lr=0.000012),
                 dict(params=self.critic.parameters(), lr=0.001),
             ],
             fused=True,
@@ -99,6 +106,9 @@ class Run:
         )
         return s
 
+    def exploration(self):
+        return max(0.021, 0.037 - 0.00008 * self.i)
+
     @torch.no_grad()
     def rollout(self):
         if self.i % CH == 0:
@@ -109,7 +119,7 @@ class Run:
         traj = []
         initial = self.h.clone()
         rejected = torch.zeros_like(self.alive)
-        self.sd = max(0.021, 0.037 - 0.00008 * self.i)
+        self.sd = self.exploration()
         for t in range(start, start + T):
             s = self.features(t)
             mu, self.h = self.actor(s[None, :, :101], self.h)
@@ -119,6 +129,8 @@ class Run:
             grip = self.env["mu"][t]
             f.friction[:, self.ids, 0] = grip[:, None]
             f.external[:, 1, :2].copy_(self.env["force"][t])
+            if "availability" in self.env:
+                w.availability.copy_(self.env["availability"][t])
             prev = f.change
             _, ok = f.advance(w.base + f.scale * act.clamp(-1, 1))
             # A bad acceleration or per-world solver overflow invalidates the
@@ -205,6 +217,15 @@ class Run:
         self.count[:27].scatter_add_(0, idx[alive], torch.ones_like(idx[alive]))
         u = slice(start, start + T)
         env = self.env
+        if "availability" in env:
+            availability = env["availability"][u]
+            lost = (availability == 0) & alive[:, :, None]
+            self.drop[:20] += lost.sum((0, 1))
+            self.drop[20] += lost.any(-1).sum()
+            self.drop[21] += (lost.sum(-1) > 1).sum()
+            self.drop[22] += (
+                ((availability > 0) & (availability < 1)).any(-1) & alive
+            ).sum()
         self.count[27] += alive.sum()
         self.count[28] += ((env["mu"][u] <= 0.041) & alive).sum()
         self.count[29] += ((env["force"][u].norm(dim=2) > 0) & alive).sum()

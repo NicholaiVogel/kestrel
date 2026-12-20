@@ -9,6 +9,7 @@ for (const [manifest, vectors] of [
   ["course05", "course05-vectors"],
   ["storm", "storm-vectors"],
   ["omni", "omni-vectors"],
+  ["fuse", "fuse-vectors"],
   ["storm192", "storm192-vectors"],
 ]) {
   const file = `public/drive/${manifest}.json`;

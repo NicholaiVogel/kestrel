@@ -156,6 +156,25 @@ export function commandActor(meta, weights) {
                 a +=
                   g[j] * z[k] * (w.adapter[offset] + e * w.adapter[offset + 3]);
               }
+          if (w.sense) {
+            const signal = [
+              (x[89] + x[90] + x[91] + x[92]) / 3,
+              (x[93] + x[94] + x[95] + x[96]) / 3,
+              3 * x[80],
+              3 * x[81],
+              2 * x[83],
+              2 * x[84],
+              x[3] - x[9],
+              x[2] - x[8],
+            ];
+            for (let j = 0; j < 5; j++)
+              if (g[j + 1])
+                for (let k = 0; k < 8; k++)
+                  a +=
+                    g[j + 1] *
+                    w.sense[160 * j + 8 * i + k] *
+                    Math.max(-2, Math.min(2, signal[k]));
+          }
           y[i] += a / den;
         }
       } else if (meta.course) {

@@ -214,7 +214,7 @@ export class Plant {
       this.cells[i] = 0;
     }
   }
-  advance(action, { gravity, friction, wind, fx = 0 }) {
+  advance(action, { gravity, friction, wind, fx = 0, disabled }) {
     const {
       model: m,
       data: d,
@@ -287,7 +287,7 @@ export class Plant {
           0.14 *
           clamp(1 - ((tau < 0 ? -1 : 1) * speed) / 9.8, 0, 1) *
           (1 - 0.25 * clamp((this.heat[i] - 0.3) / 0.5, 0, 1));
-        const u = (ctrl[i] = clamp(tau, -cap, cap));
+        const u = (ctrl[i] = disabled?.includes(i) ? 0 : clamp(tau, -cap, cap));
         demand += Math.abs(u * speed) + (2.5 * u * u) / 0.0196;
       }
       const scale = Math.min(1, 16 / Math.max(demand, 1e-9));

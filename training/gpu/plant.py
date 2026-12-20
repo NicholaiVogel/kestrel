@@ -61,6 +61,8 @@ class Plant:
         cmd = alloc("cmd", (n, 20))
         f = alloc("filtered", (n, 20))
         temp = alloc("temp", (n, 20))
+        availability = alloc("availability", (n, 20))
+        self.availability.fill_(1.0)
         imu = alloc("imu", (n, 22))
         sole = alloc("sole", (n, 24))
         flags = alloc("flags", (n, 6))
@@ -79,7 +81,9 @@ class Plant:
 
         def sub():
             wp.launch(
-                drives, n, inputs=[d0.qpos, d0.qvel, qi, vi, cmd, f, temp, d0.ctrl]
+                drives,
+                n,
+                inputs=[d0.qpos, d0.qvel, qi, vi, cmd, f, temp, availability, d0.ctrl],
             )
             mw.step(self.m, d0)
             wp.launch(
@@ -151,6 +155,7 @@ class Plant:
         self.cmd.copy_(torch.where(col, self.pos[:, self.qid], self.cmd))
         self.filtered.copy_(torch.where(col, self.cmd, self.filtered))
         self.counter.masked_fill_(mask, 0)
+        self.availability.masked_fill_(col, 1.0)
         for val in (self.temp, self.imu, self.sole, self.flags):
             val.masked_fill_(col, 0.0)
         self.imu[:, :4].copy_(torch.where(col, self.pos[:, 3:7], self.imu[:, :4]))

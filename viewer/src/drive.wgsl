@@ -97,6 +97,10 @@ fn main(@builtin(local_invocation_index) i:u32){
        var z=1.;if(k>0u){z=0.;for(var j=0u;j<20u;j++){z+=(omniBase[j]-w[$center+j])*w[$basis+20u*(k-1u)+j];}z=clamp(z,-2.,2.);}
        for(var j=0u;j<8u;j++){let pos=$adapter+120u*j+6u*i+k;a0+=g[j]*z*(w[pos]+e*w[pos+3u]);}
      }
+     if(FUSE_ENABLED){
+       let signal=array<f32,8>((d[89]+d[90]+d[91]+d[92])/3.,(d[93]+d[94]+d[95]+d[96])/3.,3.*d[80],3.*d[81],2.*d[83],2.*d[84],d[3]-d[9],d[2]-d[8]);
+       for(var j=0u;j<5u;j++){for(var k=0u;k<8u;k++){a0+=g[j+1u]*w[$sense+160u*j+8u*i+k]*clamp(signal[k],-2.,2.);}}
+     }
      result[i]=w[$neutral+i]+w[$scale+i]*clamp(omniBase[i]+a0/max(1.,den),-1.,1.);
    }
  }

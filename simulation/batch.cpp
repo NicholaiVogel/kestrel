@@ -212,7 +212,8 @@ struct Env {
     }
   }
   void step(double *action, double *metric, double *out, double *state,
-            bool straight_benchmark = true, const double *weather = nullptr) {
+            bool straight_benchmark = true, const double *weather = nullptr,
+            const double *availability = nullptr) {
     double t = j * .02, curx = d->qpos[0], halt = 0;
     A z{};
     double low[2] = {1, 1}, high[2] = {}, maxload[2] = {},
@@ -266,6 +267,9 @@ struct Env {
             clamp(1. - copysign(1., tau) * vel * ratio / (9.8 * cfg[1]), 0.,
                   1.) *
             (1. - cfg[16] * clamp((T[i] - .30) / .5, 0., 1.));
+        // A power-stage outage cannot hold position. Keep the joint, gearing,
+        // feedback, passive drag and the queued command. No extra bus draw.
+        if (availability) cap *= availability[i];
         // Demand is relative to the direction-, speed- and heat-dependent
         // torque ceiling.
         const double ratio_used =
@@ -522,6 +526,14 @@ extern "C" void tick_weather(double *action, double *metric, double *out,
   for (int i = 0; i < n; i++)
     E[i].step(action + i * 20, metric + i * NM, out + i * NO,
               state + 369 * i, false, weather + 3 * i);
+}
+extern "C" void tick_failure(double *action, double *metric, double *out,
+                             double *state, double *weather, double *availability, int n) {
+#pragma omp parallel for num_threads(min(simulation_threads, n)) schedule(dynamic, 2) if (n > 2)
+  for (int i = 0; i < n; i++)
+    E[i].step(action + i * 20, metric + i * NM, out + i * NO,
+              state + 369 * i, false, weather ? weather + 3 * i : nullptr,
+              availability + 20 * i);
 }
 extern "C" void selected(int *ids, double *params, double *q, double *v,
                          double *out, int n) {

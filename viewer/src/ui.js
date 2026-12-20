@@ -24,8 +24,10 @@ const TOOLS = [
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
 const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
-const omniMode=drivingMode&&new URLSearchParams(location.search).get('model')==='08';
+const fuseMode=drivingMode&&new URLSearchParams(location.search).get('model')==='09';
+const omniMode=fuseMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='08');
 const stormMode=omniMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='07');
+import { channels } from './outage.js';
 const KEYS = [
   ...(stormMode ? [['W / S','Forward / reverse'],['A / D','Strafe left / right'],['Q / E','Rotate left / right'],['Sticks','Left: travel, right: turn']] : drivingMode ? [['W', 'Hold to walk, release to idle'], ['A / D', 'Steer while walking'], ['Stick', 'Push up, then angle left or right']] : []),
   ['Space', 'Start, pause or resume'],
@@ -237,7 +239,7 @@ function template() {
       <nav class="row" aria-label="Other controllers">
         <a class="ghost" href="${drivingMode ? './' : '?drive=1'}" title="Opens a fresh simulation">${drivingMode ? 'Open motion lab' : 'Drive Kestrel'} ↗</a>
         ${drivingMode ? `<a class="ghost" href="${stormMode?'?drive=1':'?drive=1&model=07'}">${stormMode?'Drive 06':'Storm 07'} ↗</a>
-        <a class="ghost" href="${omniMode?'?drive=1&model=07':'?drive=1&model=08'}">${omniMode?'Storm 07':'Omni 08'} ↗</a>`:''}
+        <a class="ghost" href="${omniMode&&!fuseMode?'?drive=1&model=09':'?drive=1&model=08'}">${omniMode&&!fuseMode?'Fuse 09':'Omni 08'} ↗</a>`:''}
       </nav>
       <header class="sec-head"><h2 id="h-policy">Policy</h2><span class="sec-meta">Checkpoint <span class="mono" data-o="ckpt">-</span></span></header>
       <div class="ticks" role="radiogroup" aria-labelledby="h-policy" data-o="checkpoints"></div>
@@ -249,6 +251,11 @@ function template() {
 
     <section class="sec" aria-labelledby="h-env">
       <header class="sec-head"><h2 id="h-env">Environment</h2><button type="button" class="ghost" data-act="defaults">${icon('defaults')}Defaults</button></header>
+      ${drivingMode?`<div class="field">
+        <div class="field-head"><label class="field-label" for="k-cut">Servo outage</label><span data-o="cut-status" role="status"></span></div>
+        <div class="select"><select id="k-cut" data-o="cut"><option value="off">All powered</option><option value="one">Random · one at a time</option><option value="two">Random · two at a time</option>${channels.map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select>${icon('chevron')}</div>
+        <div class="select" style="margin-top:6px"><select aria-label="Outage duration" data-o="duration"><option value="4">80 ms</option><option value="12">240 ms</option><option value="-1">Until restored</option></select>${icon('chevron')}</div>
+      </div>`:''}
       ${rangeField('gravity', 'Gravity', '', `<div class="chips" role="group" aria-label="Gravity presets" data-o="gpresets">${GRAVITY_PRESETS.map(([v, l]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="false"><span>${l}</span><span class="chip-n">${v.toFixed(2)}</span></button>`).join('')}</div>`)}
       ${rangeField('wind', 'Wind', 'Constant lateral force on the body, not air speed.', '<div class="scale" aria-hidden="true"><span>-1</span><span>0</span><span>+1</span></div>')}
       <div class="field">
@@ -428,6 +435,10 @@ export function createUI(onAction = () => {}) {
   });
 
   // clip select
+  if(drivingMode){
+    o('cut').addEventListener('change',()=>emit('outage',o('cut').value));
+    o('duration').addEventListener('change',()=>emit('duration',+o('duration').value));
+  }
   const clipSel = o('clip');
   clipSel.addEventListener('change', () => emit('clip', clipSel.value));
 
@@ -686,7 +697,7 @@ export function createUI(onAction = () => {}) {
       }
     }
     if(stormMode) {
-      q('#h-policy').textContent = omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
+      q('#h-policy').textContent = fuseMode ? 'Fuse 09' : omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
       const c=s.trial||s.request||{velocity:0,side:0,turn:0};
       q('#h-policy + .sec-meta').textContent=`${Math.round(1000*c.velocity)} / ${Math.round(1000*c.side)} mm/s · ${c.turn.toFixed(2)} rad/s`;
       q('label[for="k-clip"]').textContent='Requested motion · experimental';
@@ -709,6 +720,11 @@ export function createUI(onAction = () => {}) {
       const list = Array.isArray(s.clips) ? s.clips : [];
       clipSel.innerHTML = list.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}${s.drive ? '' : `  ${esc(c.id)}`}</option>`).join('');
       delete prev.clip;
+    }
+    if(drivingMode){
+      o('cut').value=s.outage||'off';o('duration').value=String(s.duration||12);
+      o('duration').disabled=s.outage==='off';
+      txt('cut-status',s.outage==='off'?'':s.outageText||'Armed');
     }
     if (changed('clip', s.clip) && clipSel.value !== s.clip) clipSel.value = s.clip ?? '';
 

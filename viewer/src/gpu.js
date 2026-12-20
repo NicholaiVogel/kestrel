@@ -29,6 +29,7 @@ export async function createGpu(meta) {
     map.intent_weight ??= 0;
     map.mix_weight ??= 0;
     map.adapter ??= 0;
+    map.sense ??= 0;
     map.head_weight ??= 0;
     map.turn_weight ??= 0;
   }
@@ -36,6 +37,7 @@ export async function createGpu(meta) {
     meta.drive
       ? commandShader
           .replace("OMNI_ENABLED", String(!!meta.omni))
+          .replace("FUSE_ENABLED", String(!!meta.offsets.sense))
           .replace("STORM_ENABLED", String(!!meta.storm))
           .replace("COURSE_ENABLED", String(!!meta.course))
           .replaceAll("OBS_LEN", obsSize + "u")

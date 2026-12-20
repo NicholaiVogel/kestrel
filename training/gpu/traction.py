@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from compass import restore as omni_restore
+from vector import restore as omni_restore
 from endurance import ROOT, build, decode, native
 from steering import load
 from storm import restore

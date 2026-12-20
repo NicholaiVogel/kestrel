@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT / "training/gpu"))
 from arc_net import Arc
 from course import Course, unpack, RATE as COURSE_RATE
 from storm import Storm, restore
-from compass import Compass, restore as load_compass
+from compass import Compass
+from vector import restore as load_compass
 from steering import RATE
 from transitions import Transition
 
@@ -77,7 +78,7 @@ def export(path, folder, landing=None, early=False):
     variant = "storm192" if early else "storm"
     if isinstance(model, Compass):
         info.update(yawRate=0.4, course=True, omni=True)
-        variant = "omni"
+        variant = "fuse" if "sense" in data else "omni"
     if early:
         assert isinstance(model, Storm) and not landing
     if landing:

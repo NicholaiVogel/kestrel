@@ -17,6 +17,7 @@ from course import Course
 from storm import Storm
 from omni import Omni
 from compass import Compass
+from vector import Vector
 from transitions import Transition
 
 
@@ -28,13 +29,16 @@ def recover(
     storm=False,
     early=False,
     omni=False,
+    fuse=False,
 ):
     folder = ROOT / "viewer/public/drive"
     meta = json.loads(
         (
             folder
             / (
-                "omni.json"
+                "fuse.json"
+                if fuse
+                else "omni.json"
                 if omni
                 else "storm192.json"
                 if early
@@ -56,9 +60,9 @@ def recover(
     actor = Arc(Transition(Actor()))
     if meta.get("course"):
         actor = Course(actor)
-    if omni:
+    if omni or fuse:
         assert not parent
-        actor = Compass(Omni(actor))
+        actor = (Vector if fuse else Compass)(Omni(actor))
     if storm:
         assert not parent
         actor = Storm(actor)
@@ -87,5 +91,15 @@ if __name__ == "__main__":
     group.add_argument("--storm", action="store_true")
     group.add_argument("--early", action="store_true", help="Restore Storm 192")
     group.add_argument("--omni", action="store_true")
+    group.add_argument("--fuse", action="store_true")
     a = p.parse_args()
-    recover(a.output, a.parent, a.arc, a.course05, a.storm or a.early, a.early, a.omni)
+    recover(
+        a.output,
+        a.parent,
+        a.arc,
+        a.course05,
+        a.storm or a.early,
+        a.early,
+        a.omni,
+        a.fuse,
+    )

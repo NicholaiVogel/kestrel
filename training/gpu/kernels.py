@@ -15,6 +15,7 @@ def drives(
     command: wp.array2d[float],
     filtered: wp.array2d[float],
     temp: wp.array2d[float],
+    availability: wp.array2d[float],
     ctrl: wp.array2d[float],
 ):
     w = wp.tid()
@@ -31,6 +32,7 @@ def drives(
             * wp.clamp(1.0 - direction * rate / 9.8, 0.0, 1.0)
             * (1.0 - 0.25 * wp.clamp((temp[w, j] - 0.30) / 0.5, 0.0, 1.0))
         )
+        cap *= availability[w, j]
         tau = wp.clamp(demand, -cap, cap)
         ctrl[w, j] = tau
         bus += wp.abs(tau * rate) + 2.5 * tau * tau / 0.0196

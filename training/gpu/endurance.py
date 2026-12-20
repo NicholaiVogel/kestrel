@@ -92,6 +92,7 @@ def native(
     profiles=None,
     course_feedback=False,
     weather=None,
+    availability=None,
 ):
     model.eval()
     tasks = RISE if mode == "rise" else WALK
@@ -112,6 +113,16 @@ def native(
         tasks = [f"stop-{t}" for t in stop_ticks]
         limits = torch.tensor(stop_ticks).repeat(reps)
     n = len(tasks) * reps
+    if availability is not None:
+        assert profiles is not None and availability.shape == (len(profiles), n, 20)
+        availability = np.ascontiguousarray(availability, dtype=np.float64)
+        assert (
+            np.isfinite(availability).all()
+            and availability.min() >= 0
+            and availability.max() <= 1
+        )
+        plant.tick_failure.argtypes = [ct.c_void_p] * 6 + [ct.c_int]
+        plant.tick_failure.restype = None
     if weather is not None:
         assert profiles is not None and weather.shape == (len(profiles), n, 3)
         weather = np.ascontiguousarray(weather, dtype=np.float64)
@@ -250,7 +261,14 @@ def native(
             motor = np.ascontiguousarray(base + bounds * a[0].numpy().clip(-1, 1))
             assert np.isfinite(motor).all()
             pointers = (motor.ctypes.data, z.ctypes.data, s.ctypes.data, x.ctypes.data)
-            if weather is None:
+            if availability is not None:
+                plant.tick_failure(
+                    *pointers,
+                    None if weather is None else weather[tick].ctypes.data,
+                    availability[tick].ctypes.data,
+                    n,
+                )
+            elif weather is None:
                 plant.tick_continuous(*pointers, n)
             else:
                 plant.tick_weather(*pointers, weather[tick].ctypes.data, n)

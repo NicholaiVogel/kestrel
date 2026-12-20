@@ -8,6 +8,9 @@ import { aim } from "./aim.js";
 import { Plant } from "./plant.js";
 import { createGpu } from "./gpu.js";
 
+import { channels, outage } from "./outage.js";
+let cutStart = 0,
+  disabled = [];
 let plant,
   meta,
   gpu,
@@ -76,6 +79,12 @@ let running = false,
 const send = (type, payload = {}) => postMessage({ type, epoch, ...payload });
 function frame() {
   const data = plant.frame();
+  if (settings.outage && settings.outage !== "off")
+    data.outageText = disabled.length
+      ? "Off: " + disabled.map((j) => channels[j]).join(" + ")
+      : plant.tick <= cutStart
+        ? "Armed"
+        : "All powered";
   if (meta.drive) {
     const cmd = request();
     data.command = cmd.velocity;
@@ -107,6 +116,8 @@ function stop() {
 function reset() {
   stop();
   plant.reset();
+  cutStart = 0;
+  disabled = [];
   attackState = null;
   scenarioId++;
   trialStart = 0;
@@ -152,10 +163,16 @@ async function pump() {
     if (s !== sequence || !running) return;
     if (!action.every(Number.isFinite)) throw Error("Non-finite motor output");
     mem.set(action.subarray(20));
-    plant.advance(
-      action,
-      meta.storm || meta.omni ? { ...settings, ...cmd } : settings,
+    disabled = outage(
+      settings.outage,
+      plant.tick - cutStart,
+      settings.duration,
     );
+    plant.advance(action, {
+      ...settings,
+      ...(meta.storm || meta.omni ? cmd : {}),
+      disabled,
+    });
     if (scenarioTicket === scenarioId && cmd.attack !== undefined)
       attackState = cmd;
     if (ticket === releaseEpoch) releaseAge = plant.fallen ? -1 : age;
@@ -266,6 +283,13 @@ onmessage = ({ data: d }) => {
         trialStart = plant.tick;
         attackState = null;
         scenarioId++;
+      }
+      if (
+        d.settings.outage !== settings.outage ||
+        d.settings.duration !== settings.duration
+      ) {
+        cutStart = plant.tick;
+        disabled = [];
       }
       settings = d.settings;
       velocity = d.settings.velocity || 0;
