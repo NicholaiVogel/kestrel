@@ -1,0 +1,488 @@
+{
+  "pose": [
+    0.0,
+    0.0,
+    0.18365605487777692,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.028369179367134078,
+    -0.07278167394396884,
+    0.21795009366555745,
+    0.21795009366555745,
+    -0.21795009366555745,
+    -0.1747729354013787,
+    -0.09761889354073158,
+    -0.14516841972158862,
+    0.028369179367134078,
+    0.9978178093833139,
+    -0.012613635254421463,
+    0.06479057204094055,
+    -0.0016423330237692172,
+    0.9976546454750692,
+    -0.013125169510365174,
+    0.06717424956157012,
+    -0.000747317320845314,
+    0.0,
+    -0.028369179367134078,
+    -0.07278167394396884,
+    0.21795009366555745,
+    0.21795009366555745,
+    -0.21795009366555745,
+    -0.1747729354013787,
+    -0.09761889354073158,
+    -0.14516841972158862,
+    0.028369179367134078,
+    0.9978178093833139,
+    0.012613635254421463,
+    0.06479057204094055,
+    0.0016423330237692172,
+    0.9976546454750692,
+    0.013125169510365174,
+    0.06717424956157012,
+    0.000747317320845314,
+    -0.13962634015954636,
+    0.10471975511965978,
+    0.47123889803846897,
+    -0.13962634015954636,
+    0.10471975511965978,
+    0.47123889803846897,
+    0.0,
+    0.06981317007977318
+  ],
+  "neutral": [
+    0.0,
+    -0.028369179367134078,
+    -0.07278167394396884,
+    0.21795009366555745,
+    -0.1747729354013787,
+    -0.09761889354073158,
+    0.0,
+    -0.028369179367134078,
+    -0.07278167394396884,
+    0.21795009366555745,
+    -0.1747729354013787,
+    -0.09761889354073158,
+    -0.13962634015954636,
+    0.10471975511965978,
+    0.47123889803846897,
+    -0.13962634015954636,
+    0.10471975511965978,
+    0.47123889803846897,
+    0.0,
+    0.06981317007977318
+  ],
+  "bodies": [
+    "world",
+    "root",
+    "Rleg_bridge",
+    "Rleg_turn",
+    "Rleg_swing",
+    "Rleg_thigh",
+    "Rleg_rotor",
+    "Rleg_shin",
+    "Rleg_rod",
+    "Rleg_hornA",
+    "Rleg_hornB",
+    "Rleg_cross",
+    "Rleg_shoe",
+    "Rleg_tieA",
+    "Rleg_tieB",
+    "Lleg_bridge",
+    "Lleg_turn",
+    "Lleg_swing",
+    "Lleg_thigh",
+    "Lleg_rotor",
+    "Lleg_shin",
+    "Lleg_rod",
+    "Lleg_hornA",
+    "Lleg_hornB",
+    "Lleg_cross",
+    "Lleg_shoe",
+    "Lleg_tieA",
+    "Lleg_tieB",
+    "Rarm_base",
+    "Rarm_swing",
+    "Rarm_upper",
+    "Rarm_lower",
+    "Larm_base",
+    "Larm_swing",
+    "Larm_upper",
+    "Larm_lower",
+    "pan",
+    "tilt"
+  ],
+  "pads": [
+    10,
+    11,
+    27,
+    28
+  ],
+  "clips": [
+    {
+      "id": "08_04",
+      "name": "Slow walk",
+      "ticks": 201
+    },
+    {
+      "id": "02_01",
+      "name": "Walk",
+      "ticks": 142
+    },
+    {
+      "id": "02_02",
+      "name": "Walk",
+      "ticks": 123
+    },
+    {
+      "id": "07_07",
+      "name": "Walk",
+      "ticks": 157
+    },
+    {
+      "id": "08_08",
+      "name": "Walk",
+      "ticks": 117
+    },
+    {
+      "id": "07_01",
+      "name": "Walk",
+      "ticks": 131
+    },
+    {
+      "id": "07_05",
+      "name": "Slow walk",
+      "ticks": 201
+    },
+    {
+      "id": "07_12",
+      "name": "Brisk walk",
+      "ticks": 109
+    },
+    {
+      "id": "08_02",
+      "name": "Walk",
+      "ticks": 128
+    },
+    {
+      "id": "08_05",
+      "name": "Walk/stride",
+      "ticks": 123
+    },
+    {
+      "id": "08_11",
+      "name": "Slow walk/stride",
+      "ticks": 155
+    },
+    {
+      "id": "12_02",
+      "name": "Walk",
+      "ticks": 201
+    },
+    {
+      "id": "132_04",
+      "name": "Walk with arms out, balancing",
+      "ticks": 201
+    },
+    {
+      "id": "132_17",
+      "name": "Walk fast",
+      "ticks": 111
+    },
+    {
+      "id": "132_45",
+      "name": "Walk slow",
+      "ticks": 201
+    },
+    {
+      "id": "133_12",
+      "name": "Walk stop walk",
+      "ticks": 201
+    },
+    {
+      "id": "133_13",
+      "name": "Walk stop walk",
+      "ticks": 201
+    },
+    {
+      "id": "133_17",
+      "name": "Walk right",
+      "ticks": 201
+    },
+    {
+      "id": "133_24",
+      "name": "Walk zigzag",
+      "ticks": 201
+    },
+    {
+      "id": "136_01",
+      "name": "Walk bent forward",
+      "ticks": 201
+    },
+    {
+      "id": "136_20",
+      "name": "Normal walk",
+      "ticks": 201
+    },
+    {
+      "id": "136_27",
+      "name": "Walk on toes",
+      "ticks": 201
+    },
+    {
+      "id": "16_12",
+      "name": "Walk, veer left",
+      "ticks": 183
+    },
+    {
+      "id": "16_16",
+      "name": "Walk",
+      "ticks": 201
+    },
+    {
+      "id": "16_24",
+      "name": "Walk, veer left",
+      "ticks": 123
+    },
+    {
+      "id": "32_01",
+      "name": "Walk",
+      "ticks": 200
+    },
+    {
+      "id": "35_04",
+      "name": "Walk",
+      "ticks": 180
+    },
+    {
+      "id": "35_29",
+      "name": "Walk",
+      "ticks": 201
+    },
+    {
+      "id": "55_04",
+      "name": "Walk",
+      "ticks": 201
+    },
+    {
+      "id": "69_02",
+      "name": "Walk forward",
+      "ticks": 142
+    },
+    {
+      "id": "81_02",
+      "name": "Walk forward",
+      "ticks": 201
+    },
+    {
+      "id": "81_17",
+      "name": "Walk forward",
+      "ticks": 201
+    },
+    {
+      "id": "37_01",
+      "name": "Unseen \u00b7 Slow walk",
+      "ticks": 201
+    },
+    {
+      "id": "39_03",
+      "name": "Unseen \u00b7 Walk",
+      "ticks": 169
+    },
+    {
+      "id": "39_04",
+      "name": "Unseen \u00b7 Walk",
+      "ticks": 170
+    },
+    {
+      "id": "39_05",
+      "name": "Unseen \u00b7 Walk",
+      "ticks": 166
+    },
+    {
+      "id": "39_12",
+      "name": "Unseen \u00b7 Walk",
+      "ticks": 177
+    },
+    {
+      "id": "82_15",
+      "name": "Unseen \u00b7 Walk forward and turn sideways",
+      "ticks": 201
+    },
+    {
+      "id": "104_03",
+      "name": "Unseen \u00b7 Frankenstein male walk, exact footfalls",
+      "ticks": 201
+    },
+    {
+      "id": "104_44",
+      "name": "Unseen \u00b7 Attitudewalk",
+      "ticks": 201
+    }
+  ],
+  "checkpoints": [
+    25,
+    50,
+    75,
+    100,
+    125,
+    150,
+    175,
+    200,
+    225,
+    250
+  ],
+  "offsets": {
+    "block.ff.0.bias": [
+      0,
+      32
+    ],
+    "block.ff.0.weight": [
+      32,
+      32
+    ],
+    "block.ff.1.bias": [
+      64,
+      64
+    ],
+    "block.ff.1.weight": [
+      128,
+      2048
+    ],
+    "block.ff.3.bias": [
+      2176,
+      32
+    ],
+    "block.ff.3.weight": [
+      2208,
+      2048
+    ],
+    "block.mix.bias": [
+      4256,
+      32
+    ],
+    "block.mix.weight": [
+      4288,
+      1024
+    ],
+    "block.pre.bias": [
+      5312,
+      32
+    ],
+    "block.pre.weight": [
+      5344,
+      32
+    ],
+    "block.qkv.bias": [
+      5376,
+      96
+    ],
+    "block.qkv.weight": [
+      5472,
+      3072
+    ],
+    "body.bias": [
+      8544,
+      32
+    ],
+    "body.weight": [
+      8576,
+      576
+    ],
+    "gru.bias_hh": [
+      9152,
+      192
+    ],
+    "gru.bias_ih": [
+      9344,
+      192
+    ],
+    "gru.weight_hh": [
+      9536,
+      12288
+    ],
+    "gru.weight_ih": [
+      21824,
+      43008
+    ],
+    "high": [
+      64832,
+      20
+    ],
+    "intent.bias": [
+      64852,
+      32
+    ],
+    "intent.weight": [
+      64884,
+      1440
+    ],
+    "joints.bias": [
+      66324,
+      32
+    ],
+    "joints.weight": [
+      66356,
+      2560
+    ],
+    "low": [
+      68916,
+      20
+    ],
+    "mean": [
+      68936,
+      295
+    ],
+    "norm.bias": [
+      69231,
+      32
+    ],
+    "norm.weight": [
+      69263,
+      32
+    ],
+    "offset": [
+      69295,
+      20
+    ],
+    "out.bias": [
+      69315,
+      20
+    ],
+    "out.weight": [
+      69335,
+      2560
+    ],
+    "pose.bias": [
+      71895,
+      32
+    ],
+    "pose.weight": [
+      71927,
+      1216
+    ],
+    "readout.0.bias": [
+      73143,
+      128
+    ],
+    "readout.0.weight": [
+      73271,
+      8192
+    ],
+    "scale": [
+      81463,
+      20
+    ],
+    "std": [
+      81483,
+      295
+    ],
+    "tags": [
+      81778,
+      224
+    ]
+  },
+  "weights": 82002
+}

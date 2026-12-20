@@ -1,0 +1,190 @@
+import load from "@mujoco/mujoco";
+import wasm from "@mujoco/mujoco/mujoco.wasm?url";
+import { cpuActor } from "./policy.js";
+import { Plant } from "./plant.js";
+import { createGpu } from "./gpu.js";
+
+let plant,
+  meta,
+  gpu,
+  backend,
+  clip,
+  infer,
+  weights,
+  epoch = 0,
+  sequence = 0;
+const cache = new Map();
+let timer, activeGpu;
+let running = false,
+  busy = false,
+  mem = new Float32Array(64),
+  speed = 1,
+  due = 0,
+  stepOnce = false,
+  settings = {},
+  backendInfo = "";
+const send = (type, payload = {}) => postMessage({ type, epoch, ...payload });
+function frame() {
+  const data = plant.frame();
+  send("frame", { data, backend, info: backendInfo });
+}
+async function binary(url) {
+  if (!cache.has(url)) {
+    const res = await fetch(url);
+    if (!res.ok) throw Error("Could not load " + url);
+    cache.set(url, new Float32Array(await res.arrayBuffer()));
+  }
+  return cache.get(url);
+}
+function stop() {
+  clearTimeout(timer);
+  running = false;
+  stepOnce = false;
+  sequence++;
+}
+function reset() {
+  stop();
+  plant.reset();
+  mem.fill(0);
+  frame();
+}
+function start(single = false) {
+  clearTimeout(timer);
+  running = true;
+  stepOnce = single;
+  due = performance.now();
+  pump();
+}
+async function pump() {
+  if (busy || !running) return;
+  busy = true;
+  const s = sequence;
+  try {
+    const obs = plant.observation(clip);
+    let action;
+    if (backend !== "CPU") {
+      try {
+        activeGpu = gpu.run(obs, mem);
+        action = await activeGpu;
+      } catch (err) {
+        if (sequence !== s) return;
+        console.warn(err);
+        backend = "CPU";
+        gpu?.destroy();
+        gpu = null;
+        action = infer(obs, mem);
+      }
+    } else action = infer(obs, mem);
+    if (s !== sequence || !running) return;
+    if (!action.every(Number.isFinite)) throw Error("Non-finite motor output");
+    mem.set(action.subarray(20));
+    plant.advance(action, settings);
+    frame();
+    if (stepOnce || plant.fallen || plant.tick * 197 >= clip.length)
+      running = false;
+    due = Math.max(performance.now(), due + 20 / speed);
+  } catch (err) {
+    running = false;
+    send("error", { message: String(err) });
+  } finally {
+    activeGpu = null;
+    busy = false;
+    if (running) timer = setTimeout(pump, Math.max(0, due - performance.now()));
+  }
+}
+let boot;
+async function setup(config) {
+  meta = config.meta;
+  const [mj, xml] = await Promise.all([
+    load({ locateFile: () => wasm }),
+    fetch(config.base + "robot.xml").then((r) => r.text()),
+  ]);
+  plant = new Plant(mj, xml, meta);
+}
+async function configure(config) {
+  stop();
+  epoch = config.epoch;
+  const ticket = epoch;
+  if (activeGpu) await activeGpu.catch(() => {});
+  boot ??= setup(config);
+  await boot;
+  if (ticket !== epoch) return;
+  const [params, motion] = await Promise.all([
+    binary(config.base + `assets/actor${config.checkpoint}.bin`),
+    binary(config.base + `assets/${config.clip}.bin`),
+  ]);
+  if (ticket !== epoch) return;
+  const c = meta.clips.find((r) => r.id === config.clip);
+  if (motion.length !== 197 * c.ticks) throw Error("Motion size mismatch");
+  weights = params;
+  clip = motion;
+  infer = cpuActor(meta, weights);
+  backend = "CPU";
+  backendInfo = "";
+  if (config.gpu) {
+    try {
+      const candidate = gpu ?? (await createGpu(meta));
+      if (ticket !== epoch) {
+        if (candidate !== gpu) candidate.destroy();
+        return;
+      }
+      gpu = candidate;
+      gpu.load(weights);
+      const zero = new Float32Array(64);
+      plant.reset();
+      const x = plant.observation(clip);
+      const a = await gpu.run(x, zero);
+      if (ticket !== epoch) return;
+      const b = infer(x, zero);
+      const error = Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+      if (!(error < 0.0001)) throw Error("WebGPU check failed");
+      backend = gpu.backend;
+      backendInfo = gpu.info || "";
+    } catch (err) {
+      if (ticket !== epoch) return;
+      gpu?.destroy();
+      gpu = null;
+      console.warn("CPU fallback:", err);
+    }
+  }
+  if (ticket !== epoch) return;
+  settings = config.settings;
+  speed = config.speed;
+  reset();
+  send("ready", { backend, info: backendInfo });
+}
+let queue = Promise.resolve();
+onmessage = ({ data: d }) => {
+  if (d.type === "configure") {
+    stop();
+    epoch = d.epoch;
+    queue = queue
+      .then(() => d.epoch === epoch && configure(d))
+      .catch((err) => {
+        if (d.epoch === epoch) send("error", { message: String(err) });
+      });
+    return;
+  }
+  if (!plant || epoch !== d.epoch) return;
+  switch (d.type) {
+    case "settings":
+      settings = d.settings;
+      speed = d.speed;
+      break;
+    case "stop":
+      stop();
+      break;
+    case "reset":
+      reset();
+      break;
+    case "play":
+      start();
+      break;
+    case "step":
+      start(true);
+      break;
+    case "disturb":
+      plant.disturbance(d.value, settings.gravity);
+      break;
+  }
+};

@@ -14,7 +14,14 @@ wandb/
 *.log
 *.partial
 *.tmp
-*.zip/.ruff_cache/
+*.zip
+/.ruff_cache/
+/viewer/node_modules/
+/viewer/dist/
+/viewer/.vite/
+/viewer/public/robot.bin
+/viewer/public/robot.json
+/viewer/.wrangler/
 /training/raw/
 /training/library/*
 !/training/library/08_04.npz
@@ -29,7 +36,8 @@ wandb/
 /training/clean/
 /training/gpu/cache/
 /training/runs/
-/animation/renders//.venv-train/
+/animation/renders/
+/.venv-train/
 /training/qa/head-smoke.json
 /training/qa/heads.json
 /training/qa/polish.json
