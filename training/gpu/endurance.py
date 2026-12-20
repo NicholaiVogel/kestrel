@@ -77,9 +77,13 @@ def judge(z, task):
     }
 
 
-def native(plant, model, mode, seed, reps, out):
+def native(plant, model, mode, seed, reps, out, stop_ticks=None):
     model.eval()
     tasks = RISE if mode == "rise" else WALK
+    if stop_ticks is not None:
+        assert mode == "stop" and all(100 <= t < 400 for t in stop_ticks)
+        tasks = [f"stop-{t}" for t in stop_ticks]
+        limits = torch.tensor(stop_ticks).repeat(reps)
     n = len(tasks) * reps
     rng = np.random.default_rng(seed)
     names = tasks * reps
@@ -160,7 +164,9 @@ def native(plant, model, mode, seed, reps, out):
     with torch.no_grad():
         for tick in range(600):
             cmd = torch.zeros(n, 3)
-            if mode == "walk":
+            if stop_ticks is not None:
+                cmd[:, 0] = 0.1 * (tick < limits)
+            elif mode == "walk":
                 cmd[:, 0] = torch.tensor(
                     [
                         0.1,
@@ -207,7 +213,33 @@ def native(plant, model, mode, seed, reps, out):
     result = []
     traces = np.array(metrics)
     for i, key in enumerate(names):
-        result.append(dict(case=key, rep=i // len(tasks), **judge(traces[:, i], key)))
+        z = traces[:, i]
+        if stop_ticks is not None:
+            t = int(limits[i])
+            start = t + 50
+            xy = z[:, 1:3]
+            end = np.flatnonzero(z[:, 22])
+            cutoff = int(end[0]) if len(end) else len(z)
+            traveled = float(xy[t - 1, 0])
+            drift = float(np.linalg.norm(xy[start:] - xy[start], axis=1).max())
+            seq = "".join(side for _, side in swings(z[: min(cutoff, t + 30)]))
+            passed = (
+                not len(end)
+                and traveled >= 0.001 * t
+                and drift < 0.05
+                and "L" in seq
+                and "R" in seq
+            )
+            stats = {
+                "pass": bool(passed),
+                "seq": seq,
+                "distance_at_stop_mm": 1000 * traveled,
+                "settled_drift_mm": 1000 * drift,
+                "first_fall": (cutoff + 1) / 50 if len(end) else None,
+            }
+        else:
+            stats = judge(z, key)
+        result.append(dict(case=key, rep=i // len(tasks), **stats))
     if out:
         np.savez_compressed(
             out,
@@ -222,7 +254,7 @@ def native(plant, model, mode, seed, reps, out):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["walk", "rise"])
+    p.add_argument("mode", choices=["walk", "rise", "stop"])
     p.add_argument("paths", nargs="+", type=Path)
     p.add_argument("--reps", type=int, default=8)
     p.add_argument("--seed", type=int, default=32291)
@@ -232,9 +264,15 @@ if __name__ == "__main__":
     args.out.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(1)
     plant = build()
+    stop_ticks = (
+        [111, 128, 145, 162, 179, 196, 213, 230, 247, 264, 281, 298]
+        if args.mode == "stop"
+        else None
+    )
     plant.init(
         os.fsencode(ROOT / "simulation/Inertial.xml"),
-        (8 if args.mode == "walk" else 4) * args.reps,
+        (len(stop_ticks) if stop_ticks else (8 if args.mode == "walk" else 4))
+        * args.reps,
         8,
     )
     for path in args.paths:
@@ -248,6 +286,7 @@ if __name__ == "__main__":
             args.seed,
             args.reps,
             args.out / (key + ".npz") if args.save else None,
+            stop_ticks,
         )
         (args.out / (key + ".json")).write_text(json.dumps(results, indent=2) + "\n")
         print(
