@@ -9,9 +9,10 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 import torch
+from arc_net import restore as decode
 from command_net import waypoint
 from command_replay import ROOT, build, observe
-from transitions import decode, tilted
+from transitions import tilted
 
 WALK = ["forward", "slow", "fast", "idle", "stop", "delay", "restart", "point"]
 RISE = ["front", "back", "side-a", "side-b"]
@@ -88,9 +89,15 @@ def native(
     stop_ticks=None,
     tilt_angles=None,
     restart_pairs=None,
+    profiles=None,
 ):
     model.eval()
     tasks = RISE if mode == "rise" else WALK
+    if profiles is not None:
+        assert mode == "arc" and profiles.shape[2] == 3
+        tasks = list(range(profiles.shape[1]))
+        commands = torch.as_tensor(profiles, dtype=torch.float32).repeat(1, reps, 1)
+        headings = []
     if restart_pairs:
         assert mode == "restart" and stop_ticks is None and tilt_angles is None
         tasks = [f"{a}:{b}" for a, b in restart_pairs]
@@ -183,9 +190,11 @@ def native(
     requests = []
     actions = []
     with torch.no_grad():
-        for tick in range(600):
+        for tick in range(600 if profiles is None else len(profiles)):
             cmd = torch.zeros(n, 3)
-            if restart_pairs:
+            if profiles is not None:
+                cmd = commands[tick]
+            elif restart_pairs:
                 cmd[:, 0] = 0.1 * ((tick < brakes) | (tick >= starts))
             elif stop_ticks is not None:
                 cmd[:, 0] = 0.1 * (tick < limits)
@@ -230,11 +239,23 @@ def native(
                 np.isfinite(x).all() and np.max(abs(z[:, 0] - (tick + 1) * 0.02)) < 1e-6
             )
             metrics.append(z.copy())
+            if profiles is not None:
+                qw, qx, qy, qz = x[:, 3:7].T
+                headings.append(
+                    np.arctan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy**2 + qz**2))
+                )
             states.append(x[: len(tasks)].copy())
             requests.append(cmd[: len(tasks)].numpy())
             actions.append(motor[: len(tasks)].copy())
     result = []
     traces = np.array(metrics)
+    if profiles is not None:
+        return (
+            traces,
+            np.unwrap(np.stack(headings), axis=0),
+            np.array(states),
+            np.array(actions),
+        )
     for i, key in enumerate(names):
         z = traces[:, i]
         if restart_pairs:

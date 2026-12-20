@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from arc_net import restore as decode
 from command_net import observe
-from transitions import decode
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "simulation"))

@@ -1,6 +1,8 @@
 # [Kestrel Live Lab](https://kestrel-lab.pages.dev/)
 
-[Drive Kestrel](https://kestrel-lab.pages.dev/?drive=1) uses a separate recurrent policy with no reference clip. Press Space, then hold W to walk and release it to request idle. The velocity selector also works on touchscreens. A stop request is not a guarantee of balance. Switching between drive and motion modes loads a new simulation.
+[Drive Kestrel](https://kestrel-lab.pages.dev/?drive=1) uses a separate recurrent policy with no reference clip. Press Space, hold W and add A or D to steer. Release W to request idle. You can also use the drive preset selector, or press up and angle left or right on a standard gamepad's left stick or D-pad. Input is discrete, not proportional. The preset remains active after you release the controls, so leave it on Idle for keyboard or gamepad use. Switching between drive and motion modes loads a fresh simulation.
+
+Steering is experimental. Try a short turn from rest and use R to reset after a fall. Sustained turns, turns started partway through a walk and abrupt stops can all cause falls. No automatic get-up or waypoint navigation is enabled. [Training and steering results](../training/COMMAND04.md).
 
 The lab opens at rest. Press `Space` to start, pause or resume. `S` stops in place. `.` advances 20 ms. Only `R` (Reset) returns the robot to the starting pose and clears elapsed time. Your environment settings stay in effect.
 

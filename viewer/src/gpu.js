@@ -21,13 +21,16 @@ export async function createGpu(meta) {
       offset,
     ]),
   );
-  const code = (meta.drive ? commandShader : shader).replace(
-    /\$(\w+)/g,
-    (_, name) => {
-      if (!(name in map)) throw Error(name);
-      return map[name] + "u";
-    },
-  );
+  if (meta.drive && !meta.yawRate)
+    Object.assign(map, { turn_weight: 0, center: 0, basis: 0 });
+  const code = (
+    meta.drive
+      ? commandShader.replace("YAW_RATE", String(meta.yawRate || 1.0) + "f")
+      : shader
+  ).replace(/\$(\w+)/g, (_, name) => {
+    if (!(name in map)) throw Error(name);
+    return map[name] + "u";
+  });
   const module = device.createShaderModule({ code });
   const errors = (await module.getCompilationInfo()).messages.filter(
     (m) => m.type === "error",

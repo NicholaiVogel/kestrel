@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 import torch
+from arc_net import restore as decode
 from command_net import heading, waypoint
 from field import Field, ft
-from transitions import decode
 
 CASES = [
     "idle",

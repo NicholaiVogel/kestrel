@@ -11,18 +11,21 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "training/gpu"))
-from transitions import Transition, decode
+from arc_net import Arc, restore
+from steering import RATE
+from transitions import Transition
 
 
 @torch.no_grad()
 def export(path, folder):
-    model = decode(torch.load(path, map_location="cpu", weights_only=True))
-    assert isinstance(model, Transition)
+    model = restore(torch.load(path, map_location="cpu", weights_only=True))
+    assert isinstance(model, (Transition, Arc))
     folder.mkdir(exist_ok=True, parents=True)
     arrays = []
     offsets = {}
     start = 0
     for key, tensor in model.state_dict().items():
+        key = key.removeprefix("straight.")
         a = tensor.numpy().astype("<f4").ravel()
         assert np.isfinite(a).all()
         offsets[key] = [start, len(a)]
@@ -50,6 +53,8 @@ def export(path, folder):
         drive=True,
         source=hashlib.sha256(path.read_bytes()).hexdigest(),
     )
+    if isinstance(model, Arc):
+        info["yawRate"] = RATE
     (folder / "drive.json").write_text(json.dumps(info, indent=2) + "\n")
     gen = torch.Generator().manual_seed(3167)
     h = torch.zeros(1, 1, 96)
@@ -57,6 +62,8 @@ def export(path, folder):
     for i in range(12):
         x = torch.randn(1, 1, 100, generator=gen)
         x[0, 0, 97:] = torch.tensor([float(i % 2), 0.0, 0.0])
+        if isinstance(model, Arc) and i % 2:
+            x[0, 0, 99] = RATE * ((i % 3) - 1)
         y, h = model(x, h)
         expected = np.r_[neutral + scale * y[0, 0].numpy().clip(-1, 1), h[0, 0].numpy()]
         vectors.append([x.flatten().tolist(), expected.tolist()])

@@ -21,7 +21,7 @@ let timer,
   velocity = 0;
 function sense() {
   return meta.drive
-    ? feedback(plant, velocity)
+    ? feedback(plant, velocity, settings.turn || 0)
     : plant.observation(clip, clipStart);
 }
 let running = false,
@@ -37,6 +37,7 @@ function frame() {
   const data = plant.frame();
   if (meta.drive) {
     data.command = velocity;
+    data.turn = settings.turn || 0;
     data.referenceTick = 0;
   } else data.referenceTick = (plant.tick - clipStart) % (clip.length / 197);
   send("frame", { data, backend, info: backendInfo });

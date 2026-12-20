@@ -1,80 +1,93 @@
 {
-  "weights": 109584,
+  "weights": 109764,
   "offsets": {
-    "core.encoder.0.weight": [
+    "basis": [
       0,
+      40
+    ],
+    "center": [
+      40,
+      20
+    ],
+    "core.encoder.0.weight": [
+      60,
       12800
     ],
     "core.encoder.0.bias": [
-      12800,
+      12860,
       128
     ],
     "core.encoder.2.weight": [
-      12928,
+      12988,
       12288
     ],
     "core.encoder.2.bias": [
-      25216,
+      25276,
       96
     ],
     "core.cell.weight_ih_l0": [
-      25312,
+      25372,
       27648
     ],
     "core.cell.weight_hh_l0": [
-      52960,
+      53020,
       27648
     ],
     "core.cell.bias_ih_l0": [
-      80608,
+      80668,
       288
     ],
     "core.cell.bias_hh_l0": [
-      80896,
+      80956,
       288
     ],
     "core.out.weight": [
-      81184,
+      81244,
       1920
     ],
     "core.out.bias": [
-      83104,
+      83164,
       20
     ],
     "delta.0.weight": [
-      83124,
+      83184,
       18816
     ],
     "delta.0.bias": [
-      101940,
+      102000,
       96
     ],
     "delta.2.weight": [
-      102036,
+      102096,
       6144
     ],
     "delta.2.bias": [
-      108180,
+      108240,
       64
     ],
     "delta.4.weight": [
-      108244,
+      108304,
       1280
     ],
     "delta.4.bias": [
-      109524,
+      109584,
       20
     ],
+    "turn.weight": [
+      109604,
+      120
+    ],
     "neutral": [
-      109544,
+      109724,
       20
     ],
     "scale": [
-      109564,
+      109744,
       20
     ]
   },
-  "asset": "command-89c83eb73a67.bin",
+  "asset": "command-c455c0165683.bin",
   "drive": true,
-  "source": "f0217edbf4a474e34b5518c873fb7b48f079d87e4b03b80d9b306fe665397995"
+  "source": "59ba9a778fde437977e5afac94fb60ba6b9a4172f8c14c0915ecbd5c4cab66cc",
+  "yawRate": 0.24
 }

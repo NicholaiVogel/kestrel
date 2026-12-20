@@ -25,7 +25,7 @@ const TOOLS = [
 ];
 const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
 const KEYS = [
-  ...(drivingMode ? [['W', 'Hold to walk, release to idle']] : []),
+  ...(drivingMode ? [['W', 'Hold to walk, release to idle'], ['A / D', 'Steer while walking'], ['Stick', 'Push up, then angle left or right']] : []),
   ['Space', 'Start, pause or resume'],
   ['S', 'Stop in place'],
   ['R', 'Reset to rest'],
@@ -662,14 +662,14 @@ export function createUI(onAction = () => {}) {
     }
 
     // In local command mode the motion selector sends a velocity, not a clip.
-    if (s.drive && changed('command', `${s.driving}|${s.tool}`)) {
+    if (s.drive && changed('command', `${s.driving}|${s.tool}|${s.turn}|${s.steer}`)) {
       ckpts.style.display = 'none';
-      q('#h-policy').textContent = 'Command 03';
+      q('#h-policy').textContent = s.steer ? 'Command 04' : 'Command 03';
       q('#h-policy + .sec-meta').textContent = s.driving ? 'Request · 0.10 m/s' : 'Request · 0.00 m/s';
-      q('label[for="k-clip"]').textContent = 'Forward velocity';
+      q('label[for="k-clip"]').textContent = 'Drive preset · experimental steering';
       o('progress').hidden = true;
       toolHint.hidden = false;
-      if (s.tool === 'orbit') toolHint.textContent = s.driving ? 'Forward · 0.10 m/s' : 'Idle · hold W to walk';
+      if (s.tool === 'orbit') toolHint.textContent = s.turn ? (s.turn>0 ? 'Turning left' : 'Turning right') : s.driving ? 'Forward · A / D to steer' : 'Idle · hold W to walk';
     }
     // policy
     if (changed('checkpoints', s.checkpoints || [])) {

@@ -1,8 +1,19 @@
 import { scene } from "./scene.js";
 import { createUI } from "./ui.js";
+import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
-let holding = false;
+const held = new Set();
+let pad = "idle";
+function input() {
+  const source = pad === "idle" ? state.clip : pad;
+  const walking =
+    drive && (held.has("KeyW") || ["go", "left", "right"].includes(source));
+  const steering = Number(held.has("KeyA")) - Number(held.has("KeyD"));
+  const preset = source === "left" ? 1 : source === "right" ? -1 : 0;
+  const turn = walking && meta?.yawRate ? (steering || preset) * 0.12 : 0;
+  return { velocity: walking ? 0.1 : 0, turn };
+}
 const surfaces = {
   Lab: 0.83,
   Ice: 0.04,
@@ -55,10 +66,15 @@ const ui = createUI(action),
     type: "module",
   });
 const refresh = () =>
-  ui.update({ ...state, driving: drive && (holding || state.clip === "go") });
+  ui.update({
+    ...state,
+    driving: !!input().velocity,
+    turn: input().turn,
+    steer: !!meta?.yawRate,
+  });
 refresh();
 const settings = () => ({
-  velocity: drive && (holding || state.clip === "go") ? 0.1 : 0,
+  ...input(),
   gravity: state.gravity,
   wind: state.wind,
   friction: state.friction,
@@ -139,16 +155,22 @@ function disturb(value) {
   if (!ready || state.status === "Error") return;
   send("disturb", { value: { ...value, impulse: state.impulse } });
 }
-function throttle(on) {
-  if (!drive || holding === on) return;
-  holding = on;
+function throttle(code, on) {
+  if (
+    !drive ||
+    !["KeyW", "KeyA", "KeyD"].includes(code) ||
+    held.has(code) === on
+  )
+    return;
+  if (on) held.add(code);
+  else held.delete(code);
   if (ready) send("settings", { settings: settings(), speed: state.speed });
   refresh();
 }
 function action(key, value) {
   if (drive && key === "clip") {
     state.clip = value;
-    holding = false;
+    held.clear();
     if (ready) send("settings", { settings: settings(), speed: state.speed });
     refresh();
     return;
@@ -231,9 +253,9 @@ window.addEventListener("keydown", (e) => {
   )
     return;
   if (e.code === "Space" && e.target.closest("button")) return;
-  if (drive && e.code === "KeyW") {
+  if (drive && ["KeyW", "KeyA", "KeyD"].includes(e.code)) {
     e.preventDefault();
-    throttle(true);
+    throttle(e.code, true);
     return;
   }
   if (e.code === "KeyB") {
@@ -253,9 +275,28 @@ window.addEventListener("keydown", (e) => {
   }
 });
 window.addEventListener("keyup", (e) => {
-  if (e.code === "KeyW") throttle(false);
+  throttle(e.code, false);
 });
-window.addEventListener("blur", () => throttle(false));
+function updatePad(next) {
+  if (pad === next) return;
+  pad = next;
+  if (ready) send("settings", { settings: settings(), speed: state.speed });
+  refresh();
+}
+function pollPad() {
+  try {
+    updatePad(document.hasFocus() ? readPad(navigator.getGamepads()) : "idle");
+  } catch {
+    updatePad("idle");
+    return;
+  }
+  requestAnimationFrame(pollPad);
+}
+if (drive && navigator.getGamepads) requestAnimationFrame(pollPad);
+window.addEventListener("blur", () => {
+  updatePad("idle");
+  for (const code of held) throttle(code, false);
+});
 async function boot() {
   const r = await fetch(base + "lab.json");
   if (!r.ok) throw Error("Lab settings unavailable");
@@ -272,6 +313,11 @@ async function boot() {
       { id: "idle", name: "Idle · hold W to walk", ticks: 1 },
       { id: "go", name: "Walk · 0.10 m/s", ticks: 1 },
     ];
+    if (meta.yawRate)
+      meta.clips.push(
+        { id: "left", name: "Walk · curve left", ticks: 1 },
+        { id: "right", name: "Walk · curve right", ticks: 1 },
+      );
     state.clip = "idle";
     state.checkpoint = null;
   }
