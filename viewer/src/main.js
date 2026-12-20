@@ -264,7 +264,7 @@ async function boot() {
     const asset = await fetch(base + "drive/drive.json", { cache: "no-store" });
     if (!asset.ok || !asset.headers.get("content-type")?.includes("json"))
       throw Error(
-        "Local command model missing. Run viewer/tools/export_drive.py first.",
+        "The driving model could not be loaded. Reload the page to try again.",
       );
     Object.assign(meta, await asset.json());
     meta.checkpoints = [];

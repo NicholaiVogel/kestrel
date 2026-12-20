@@ -1,6 +1,6 @@
 # Command 03: stopping and restarting
 
-This is a simulation experiment, not a controller for powered hardware. The packaged browser build runs entirely on the user's machine. It does not update the published lab.
+This is a simulation experiment, not a controller for powered hardware. [Drive Kestrel](https://kestrel-lab.pages.dev/?drive=1) runs entirely on the user's machine.
 
 ## Try it
 
@@ -18,7 +18,7 @@ npm test
 npm run dev
 ```
 
-Open `http://127.0.0.1:4141/?drive=1`. The binary export and test vectors in `viewer/public/drive` are generated locally, not committed. The command worker loads no motion clip. The tests check the JavaScript implementation against recurrent Torch inputs; WebGPU also checks numerical agreement with CPU when loaded.
+Open `http://127.0.0.1:4141/?drive=1`. The repository includes the browser export and test vectors in `viewer/public/drive`. Skip the Python export when using the checked-in weights. The command worker loads no motion clip. The tests check the JavaScript implementation against recurrent Torch inputs; WebGPU also checks numerical agreement with CPU when loaded.
 
 ## Method
 

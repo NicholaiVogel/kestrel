@@ -1,0 +1,80 @@
+{
+  "weights": 109584,
+  "offsets": {
+    "core.encoder.0.weight": [
+      0,
+      12800
+    ],
+    "core.encoder.0.bias": [
+      12800,
+      128
+    ],
+    "core.encoder.2.weight": [
+      12928,
+      12288
+    ],
+    "core.encoder.2.bias": [
+      25216,
+      96
+    ],
+    "core.cell.weight_ih_l0": [
+      25312,
+      27648
+    ],
+    "core.cell.weight_hh_l0": [
+      52960,
+      27648
+    ],
+    "core.cell.bias_ih_l0": [
+      80608,
+      288
+    ],
+    "core.cell.bias_hh_l0": [
+      80896,
+      288
+    ],
+    "core.out.weight": [
+      81184,
+      1920
+    ],
+    "core.out.bias": [
+      83104,
+      20
+    ],
+    "delta.0.weight": [
+      83124,
+      18816
+    ],
+    "delta.0.bias": [
+      101940,
+      96
+    ],
+    "delta.2.weight": [
+      102036,
+      6144
+    ],
+    "delta.2.bias": [
+      108180,
+      64
+    ],
+    "delta.4.weight": [
+      108244,
+      1280
+    ],
+    "delta.4.bias": [
+      109524,
+      20
+    ],
+    "neutral": [
+      109544,
+      20
+    ],
+    "scale": [
+      109564,
+      20
+    ]
+  },
+  "asset": "command-89c83eb73a67.bin",
+  "drive": true,
+  "source": "f0217edbf4a474e34b5518c873fb7b48f079d87e4b03b80d9b306fe665397995"
+}

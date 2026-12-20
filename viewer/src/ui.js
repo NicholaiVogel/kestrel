@@ -23,7 +23,9 @@ const TOOLS = [
   ['push', 'Push', 'Tap the robot to push it along the view direction'],
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
+const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
 const KEYS = [
+  ...(drivingMode ? [['W', 'Hold to walk, release to idle']] : []),
   ['Space', 'Start, pause or resume'],
   ['S', 'Stop in place'],
   ['R', 'Reset to rest'],
@@ -227,6 +229,7 @@ function template() {
     </section>
 
     <section class="sec" aria-labelledby="h-policy">
+      <a class="ghost" href="${drivingMode ? './' : '?drive=1'}" title="Opens a fresh simulation">${drivingMode ? 'Open motion lab' : 'Drive Kestrel'} ↗</a>
       <header class="sec-head"><h2 id="h-policy">Policy</h2><span class="sec-meta">Checkpoint <span class="mono" data-o="ckpt">-</span></span></header>
       <div class="ticks" role="radiogroup" aria-labelledby="h-policy" data-o="checkpoints"></div>
       <div class="field">
