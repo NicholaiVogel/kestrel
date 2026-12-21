@@ -1,6 +1,6 @@
 # Train Kestrel
 
-One 10: `python training/train.py one --one-slice` after the setup and motion bank below. Omit `--one-slice` to train through 225M accepted transitions. [How the single policy works](COMMAND10.md).
+[One 11](COMMAND11.md): `python training/train.py one --one-slice` after the setup and motion bank below. Omit `--one-slice` to train through 225M accepted transitions. [How the single policy works](COMMAND10.md).
 
 ## Earlier experiments
 

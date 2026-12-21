@@ -5,10 +5,12 @@ import fcntl
 import hashlib
 import json
 import time
+from pathlib import Path
 
 import torch
 from command_net import local_motion, up_vector
 from command_train import save
+from curriculum import advance, gate, reward, schedule
 from field import XML, Field
 from one import ROOT, One
 from one_bank import Motion
@@ -18,7 +20,7 @@ H = 8 * T
 DATA = ROOT / "runs/one-data"
 
 
-def conditions(f, level):
+def conditions(f, level, stage):
     """All draws and schedules stay on device. No schedule or fault flags enter the policy."""
     w = f.w
     n = f.n
@@ -35,9 +37,11 @@ def conditions(f, level):
     j = torch.arange(20, device=dev)
     # Always include clean anchors, fallen starts, flights and overlapping stressors.
     u = r(n)
-    stress = u > 0.17
-    down = (u > 0.70) & (u < 0.91)
-    drop = u >= 0.91
+    stress, floor, steady = schedule(stage, n, H, dev)
+    if len(f.pads) < 4:
+        stress.fill_(True)
+    down = (stress & (u > 0.70) & (u < 0.91)) | floor
+    drop = stress & (u >= 0.91)
     pose = down * (1 + k(4, n))
     terrain = stress * k(4, n)
     f.reset(pose, terrain, level * 2)
@@ -111,16 +115,20 @@ def conditions(f, level):
     )
     power = torch.where((kind == 5)[:, None], 0.12 + 0.5 * r(n, 1), 0.0)
     power = torch.where(on[..., None] & targets[None], power[None], 1.0)
+    cmd = torch.where(stress[None, :, None], cmd, steady)
+    # A little adversity throughout, but never drown out the task being learned.
+    force[:, :, 1] += pulse * (~stress) * (0.035 + 0.018 * stage) * (2 * r(n) - 1)
     return cmd, force, grip, power
 
 
 class Train:
-    def __init__(self, n):
+    def __init__(self, n, bridge):
         self.model = One().cuda()
         self.model.load_state_dict(
-            torch.load(DATA / "init.pt", map_location="cpu", weights_only=True)
+            torch.load(bridge, map_location="cpu", weights_only=True)
         )
-        self.opt = torch.optim.Adam(self.model.parameters(), lr=4e-5, fused=True)
+        self.stage = 0
+        self.opt = torch.optim.Adam(self.model.parameters(), lr=6e-6, fused=True)
         self.bank = Motion()
         self.n = n
         self.total = 0
@@ -183,24 +191,30 @@ class Train:
             self.streak = torch.where(standing, self.streak + 1, 0)
             recovered = self.down & (self.streak == 35)
             self.down &= ~recovered
-            dv = (self.motion - f.cmd) / self.units
-            track = torch.exp(-dv.square().sum(1))
-            travel = (self.motion / self.units * f.cmd / self.units).sum(1).clamp(-1, 1)
-            # Potential measures progress even before the first successful ground recovery.
             potential = (z / 0.18).clamp(0, 1) + up * 0.5
             rise = potential - self.potential
             self.potential = potential
-            rewards = (
-                0.25 * potential
-                + 3 * rise
-                + upright * (0.45 + 1.8 * track + 0.4 * travel)
-                + standing * (0.4 + moving * (transfer * 4.0 + 0.3 * swing.any(1)))
-                + recovered * 6.0
-                - trunk * 0.22
-                - 0.1 * (w.flags[:, 0] > 0)
-                - slip * 3.0
-                - delta.square().mean(1) * 4.0
-                - 0.012 * (load.sum(1) - 13).relu()
+            moving_again = moving | self.was_moving
+            self.stop_xy = torch.where(
+                moving_again[:, None], w.pos[:, :2], self.stop_xy
+            )
+            self.was_moving = moving
+            rewards = reward(
+                f.cmd,
+                self.motion,
+                z,
+                up,
+                load.sum(1),
+                w.flags[:, 1] > 0,
+                trunk,
+                slip,
+                transfer,
+                rise,
+                delta.square().mean(1),
+                self.motion[:, 2].abs(),
+                (load.sum(1) - 13).relu(),
+                (w.pos[:, :2] - self.stop_xy).norm(dim=1),
+                w.flags[:, 0] > 0,
             )
             bad = (
                 (w.over != 0)
@@ -317,9 +331,11 @@ class Train:
 
     def run(self, f):
         w = f.w
-        level = min(1.0, 0.24 + 0.76 * self.total / 120_000_000)
-        self.sd = max(0.038, 0.085 - self.total / 4e9)
-        self.env = conditions(f, level)
+        # The full batch still contains failures, launches, ground starts and mixed inputs.
+        self.sd = (0.021, 0.025, 0.032, 0.036, 0.04, 0.04)[self.stage]
+        self.env = conditions(f, 1.0, self.stage)
+        self.stop_xy = w.pos[:, :2].clone()
+        self.was_moving = torch.zeros_like(w.all)
         self.h = w.pos.new_zeros(1, f.n, 64)
         self.motion = torch.zeros_like(f.cmd)
         self.last = f.pos[:, f.pads]
@@ -337,7 +353,6 @@ class Train:
         self.streak = torch.zeros_like(w.i)
         self.broken = torch.zeros_like(w.all)
         self.down = f.pose != 0
-        self.units = w.pos.new_tensor([0.105, 0.075, 0.46])
         self.tri = w.i.new_tensor([1, 3, 9])
         self.potential = ((w.pos[:, :3] * f.normal).sum(1) / 0.18).clamp(
             0, 1
@@ -361,7 +376,7 @@ def main(a):
         XML,
         ROOT / "data/reset.npy",
         ROOT / "sim/tied.py",
-        DATA / "init.pt",
+        a.bridge,
         DATA / "human.npz",
     ] + [
         ROOT / "gpu" / (k + ".py")
@@ -369,6 +384,7 @@ def main(a):
             "one",
             "one_bank",
             "one_train",
+            "curriculum",
             "command_net",
             "field",
             "kernels",
@@ -379,7 +395,7 @@ def main(a):
     tag = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     tag["worlds"] = a.worlds
     assert a.worlds % 256 == 0
-    r = Train(a.worlds)
+    r = Train(a.worlds, a.bridge)
     resume = out / "resume.pt"
     if resume.exists():
         ck = torch.load(resume, map_location="cpu", weights_only=True)
@@ -388,6 +404,7 @@ def main(a):
         r.opt.load_state_dict(ck["opt"])
         r.count.copy_(ck["count"])
         r.hist.copy_(ck["hist"])
+        r.stage = ck["stage"]
         r.total = ck["total"]
         r.episode = ck["episode"]
         r.updates = ck["updates"]
@@ -395,10 +412,26 @@ def main(a):
         assert int(r.hist.sum()) == r.total
         print("restored", r.episode, r.total, r.updates, flush=True)
     fields = {}
+    probe = Field(144, rows=288)
+
+    def qualify():
+        torch.cuda.manual_seed(411703)
+        rates, detail = gate(r.model, probe)
+        old = r.stage
+        r.stage = advance(old, rates)
+        print(
+            json.dumps(dict(gate=r.episode, before=old, after=r.stage, rates=detail)),
+            flush=True,
+        )
+        return detail
+
+    if not r.episode:
+        save(out / "initial.pt", r.model.state_dict())
+        qualify()
     initial = r.episode
     while r.total < a.steps and r.episode < initial + a.slice:
         # True limb deletion uses a different physical topology, not a different policy.
-        side = {6: "R", 13: "L"}.get(r.episode % 16)
+        side = {6: "R", 13: "L"}.get(r.episode % 16) if r.stage >= 3 else None
         n = 512 if side else a.worlds
         if side not in fields:
             fields[side] = Field(n, side, rows=288)
@@ -416,7 +449,10 @@ def main(a):
             free,
             kl,
         )
+        stage = r.stage
+        rates = qualify() if r.episode % 4 == 0 else None
         ck = dict(
+            stage=r.stage,
             tag=tag,
             total=r.total,
             episode=r.episode,
@@ -427,6 +463,9 @@ def main(a):
             updates=r.updates,
         )
         row = dict(
+            stage=stage,
+            gate=rates,
+            next_stage=r.stage,
             episode=r.episode,
             total=r.total,
             missing=side,
@@ -449,6 +488,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--steps", type=int, default=225_000_000)
     p.add_argument("--worlds", type=int, default=2304)
-    p.add_argument("--name", default="one")
+    p.add_argument("--name", default="ladder")
+    p.add_argument("--bridge", type=Path, default=ROOT / "runs/ladder/bridge.pt")
     p.add_argument("--slice", type=int, default=16)
     main(p.parse_args())

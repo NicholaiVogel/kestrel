@@ -6,6 +6,7 @@ import { cpuActor } from "../src/policy.js";
 import { commandActor } from "../src/drive.js";
 for (const [manifest, vectors] of [
   ["one", "one-vectors"],
+  ["ladder", "ladder-vectors"],
   ["drive", "vectors"],
   ["arc", "arc-vectors"],
   ["course05", "course05-vectors"],

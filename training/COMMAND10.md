@@ -8,6 +8,8 @@ This is the Sense architecture, not the old checkpoint. The same attention block
 
 ## Run
 
+These commands describe the original run at `2b1b3a8`. On main, `one` now runs the [revised curriculum](COMMAND11.md). The original final checkpoint reached 225,381,088 accepted steps and passed 0/768 command probes.
+
 Use the training environment, CMU library and bank from the [setup](README.md). From the repository root:
 
 ```sh

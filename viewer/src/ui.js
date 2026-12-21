@@ -24,7 +24,8 @@ const TOOLS = [
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
 const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
-const oneMode=drivingMode&&new URLSearchParams(location.search).get('model')==='10';
+const ladderMode=drivingMode&&new URLSearchParams(location.search).get('model')==='11';
+const oneMode=ladderMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='10');
 const fuseMode=drivingMode&&new URLSearchParams(location.search).get('model')==='09';
 const omniMode=oneMode||fuseMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='08');
 const stormMode=omniMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='07');
@@ -698,7 +699,7 @@ export function createUI(onAction = () => {}) {
       }
     }
     if(stormMode) {
-      q('#h-policy').textContent = oneMode ? 'One 10 · training' : fuseMode ? 'Fuse 09' : omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
+      q('#h-policy').textContent = ladderMode ? 'One 11 · balance' : oneMode ? 'One 10 · pilot' : fuseMode ? 'Fuse 09' : omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
       const c=s.trial||s.request||{velocity:0,side:0,turn:0};
       q('#h-policy + .sec-meta').textContent=`${Math.round(1000*c.velocity)} / ${Math.round(1000*c.side)} mm/s · ${c.turn.toFixed(2)} rad/s`;
       q('label[for="k-clip"]').textContent='Requested motion · experimental';

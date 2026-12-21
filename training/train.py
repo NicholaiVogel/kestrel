@@ -24,7 +24,10 @@ def main():
         def run(*argv):
             subprocess.run([sys.executable, *argv], cwd=ROOT, check=True)
 
-        run("gpu/one_bank.py", "2400")
+        bridge = ROOT / "runs/ladder/bridge.pt"
+        if not bridge.exists():
+            run("gpu/one_bank.py", "2400")
+            run("gpu/rehearse.py")
         run(
             "gpu/one_train.py",
             "--worlds",

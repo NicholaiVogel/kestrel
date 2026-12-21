@@ -22,9 +22,11 @@ from transitions import Transition
 
 
 @torch.no_grad()
-def export(path, folder, landing=None, early=False):
+def export(path, folder, landing=None, early=False, ladder=False):
     data = torch.load(path, map_location="cpu", weights_only=True)
     one = "tags" in data
+    if ladder and not one:
+        raise ValueError("Curriculum requires the single One actor")
     model = (
         One()
         if one
@@ -100,7 +102,7 @@ def export(path, folder, landing=None, early=False):
         info.update(yawRate=0.4, course=True, omni=True)
         variant = "fuse" if "sense" in data else "omni"
     if one:
-        variant = "one"
+        variant = "ladder" if ladder else "one"
         info.update(one=True, omni=True, yawRate=0.42)
     if early:
         assert isinstance(model, Storm) and not landing
@@ -154,5 +156,8 @@ if __name__ == "__main__":
     p.add_argument(
         "--early", action="store_true", help="Export the 192-update comparison"
     )
+    p.add_argument(
+        "--ladder", action="store_true", help="Export the revised One curriculum"
+    )
     a = p.parse_args()
-    export(a.source, a.folder, a.landing, a.early)
+    export(a.source, a.folder, a.landing, a.early, a.ladder)

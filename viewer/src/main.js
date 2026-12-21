@@ -4,7 +4,11 @@ import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
 import { codes, keys, padAxes } from "./storm.js";
-const one = drive && new URLSearchParams(location.search).get("model") === "10";
+const ladder =
+  drive && new URLSearchParams(location.search).get("model") === "11";
+const one =
+  ladder ||
+  (drive && new URLSearchParams(location.search).get("model") === "10");
 const fuse =
   drive && new URLSearchParams(location.search).get("model") === "09";
 const omni =
@@ -424,21 +428,23 @@ async function boot() {
   meta = await r.json();
   if (drive) {
     const version = new URLSearchParams(location.search).get("model");
-    const manifest = one
-      ? "one"
-      : fuse
-        ? "fuse"
-        : omni
-          ? "omni"
-          : storm
-            ? new URLSearchParams(location.search).get("step") === "192"
-              ? "storm192"
-              : "storm"
-            : version === "04"
-              ? "arc"
-              : version === "05"
-                ? "course05"
-                : "drive";
+    const manifest = ladder
+      ? "ladder"
+      : one
+        ? "one"
+        : fuse
+          ? "fuse"
+          : omni
+            ? "omni"
+            : storm
+              ? new URLSearchParams(location.search).get("step") === "192"
+                ? "storm192"
+                : "storm"
+              : version === "04"
+                ? "arc"
+                : version === "05"
+                  ? "course05"
+                  : "drive";
     const asset = await fetch(base + `drive/${manifest}.json`, {
       cache: "no-store",
     });
