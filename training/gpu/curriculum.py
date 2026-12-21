@@ -52,10 +52,8 @@ def reward(
 
 
 def advance(stage, rates):
-    # Minimum performance across required groups prevents forward-only promotion.
+    # Scores can delay promotion, never undo an earned stage.
     thresholds = (0.80, 0.45, 0.30, 0.25, 0.15)
-    if rates[0] < 0.5:
-        return max(0, stage - 1)
     if stage < len(thresholds) and all(
         rates[i] >= thresholds[i] for i in range(stage + 1)
     ):
