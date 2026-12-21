@@ -1,0 +1,151 @@
+{
+  "weights": 79460,
+  "offsets": {
+    "tags": [
+      0,
+      224
+    ],
+    "pose.weight": [
+      224,
+      640
+    ],
+    "pose.bias": [
+      864,
+      32
+    ],
+    "intent.weight": [
+      896,
+      96
+    ],
+    "intent.bias": [
+      992,
+      32
+    ],
+    "joints.weight": [
+      1024,
+      2560
+    ],
+    "joints.bias": [
+      3584,
+      32
+    ],
+    "body.weight": [
+      3616,
+      544
+    ],
+    "body.bias": [
+      4160,
+      32
+    ],
+    "block.pre.weight": [
+      4192,
+      32
+    ],
+    "block.pre.bias": [
+      4224,
+      32
+    ],
+    "block.qkv.weight": [
+      4256,
+      3072
+    ],
+    "block.qkv.bias": [
+      7328,
+      96
+    ],
+    "block.mix.weight": [
+      7424,
+      1024
+    ],
+    "block.mix.bias": [
+      8448,
+      32
+    ],
+    "block.ff.0.weight": [
+      8480,
+      32
+    ],
+    "block.ff.0.bias": [
+      8512,
+      32
+    ],
+    "block.ff.1.weight": [
+      8544,
+      2048
+    ],
+    "block.ff.1.bias": [
+      10592,
+      64
+    ],
+    "block.ff.3.weight": [
+      10656,
+      2048
+    ],
+    "block.ff.3.bias": [
+      12704,
+      32
+    ],
+    "norm.weight": [
+      12736,
+      32
+    ],
+    "norm.bias": [
+      12768,
+      32
+    ],
+    "gru.weight_ih": [
+      12800,
+      43008
+    ],
+    "gru.weight_hh": [
+      55808,
+      12288
+    ],
+    "gru.bias_ih": [
+      68096,
+      192
+    ],
+    "gru.bias_hh": [
+      68288,
+      192
+    ],
+    "readout.0.weight": [
+      68480,
+      8192
+    ],
+    "readout.0.bias": [
+      76672,
+      128
+    ],
+    "out.weight": [
+      76800,
+      2560
+    ],
+    "out.bias": [
+      79360,
+      20
+    ],
+    "scale": [
+      79400,
+      20
+    ],
+    "offset": [
+      79380,
+      20
+    ],
+    "high": [
+      79420,
+      20
+    ],
+    "low": [
+      79440,
+      20
+    ]
+  },
+  "asset": "command-302c5e3ed463.bin",
+  "drive": true,
+  "source": "44353ff4f3de80f911aef5a584e288da04f6da5fa10d7c25be08707d2443db46",
+  "one": true,
+  "omni": true,
+  "yawRate": 0.42
+}

@@ -55,6 +55,14 @@ function request() {
       }
     );
   if (parked === g.id) return { velocity: 0, turn: 0 };
+  if (meta.one) {
+    const [w, x, y, z] = plant.att;
+    return aim(
+      g.point,
+      plant.w.qpos,
+      Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)),
+    );
+  }
   return aim(g.point, plant.w.qpos, targetYaw);
 }
 function sense(command = request()) {
@@ -145,7 +153,9 @@ async function pump() {
     const obs = sense(cmd);
     const ticket = releaseEpoch,
       scenarioTicket = scenarioId;
-    const age = handoff(obs, releaseAge, meta.brake, plant.fallen);
+    const age = meta.one
+      ? -1
+      : handoff(obs, releaseAge, meta.brake, plant.fallen);
     let action;
     if (backend !== "CPU") {
       try {
@@ -194,7 +204,7 @@ async function pump() {
 let boot;
 async function setup(config) {
   meta = config.meta;
-  if (meta.drive) mem = new Float32Array(96);
+  if (meta.drive && !meta.one) mem = new Float32Array(96);
   const [mj, xml] = await Promise.all([
     load({ locateFile: () => wasm }),
     fetch(config.base + "robot.xml").then((r) => r.text()),
@@ -225,7 +235,10 @@ async function configure(config) {
   if (clip !== motion) clipStart = plant.tick;
   weights = params;
   clip = motion;
-  infer = meta.drive ? commandActor(meta, weights) : cpuActor(meta, weights);
+  infer =
+    meta.drive && !meta.one
+      ? commandActor(meta, weights)
+      : cpuActor(meta, weights);
   velocity = config.settings.velocity || 0;
   backend = "CPU";
   backendInfo = "";

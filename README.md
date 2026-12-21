@@ -8,6 +8,8 @@
 
 <p align="center"><a href="https://kestrel-lab.pages.dev/?drive=1">Drive Kestrel</a> · <a href="https://kestrel-lab.pages.dev/">Motion lab</a> · <a href="https://raw.githubusercontent.com/NicholaiVogel/kestrel/main/media/walk.mp4">Watch at 50 fps</a> · <a href="simulation/">Run locally</a> · <a href="hardware/fit/Start-here.md">Print the fit kit</a></p>
 
+[One 10](https://kestrel-lab.pages.dev/?drive=1&model=10) is a single recurrent transformer in training. This early snapshot falls. It is not the default. [Training and evaluation](training/COMMAND10.md).
+
 [Fuse 09](https://kestrel-lab.pages.dev/?drive=1&model=09) trains with unannounced servo outages. Under Environment, disable a channel or cut power to two at a time. It beat the matched retraining control but not Omni 08 overall. [Paired results](training/COMMAND09.md).
 
 [Omni 08](https://kestrel-lab.pages.dev/?drive=1&model=08) is an experimental recurrent controller with three independent command axes. Try **Hunt** for adaptive shoves, or **N** for an arcade shockwave. Not all directions work. [Methods and failures](training/COMMAND08.md).

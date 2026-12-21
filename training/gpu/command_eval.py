@@ -8,6 +8,7 @@ import torch
 from arc_net import restore as decode
 from command_net import heading, waypoint
 from field import Field, ft
+from one import One
 
 CASES = [
     "idle",
@@ -48,7 +49,7 @@ def evaluate(f, model):
     # The same unseen perturbations for every checkpoint. The first set is unperturbed.
     force = (torch.rand(w.n, 2, device="cuda") * 2 - 1) * 0.5 * (ix[:, None] >= 48)
     goal = ft([[0.25, 0.09]])
-    h = torch.zeros(1, w.n, 96, device="cuda")
+    h = torch.zeros(1, w.n, 64 if isinstance(model, One) else 96, device="cuda")
     history = []
     for t in range(300):
         if t == 75:
@@ -59,7 +60,7 @@ def evaluate(f, model):
             (case == 7)[:, None], waypoint(goal - w.pos[:, :2], w.pos[:, 3:7]), f.cmd
         )
         mu, h = model(f.obs()[None], h)
-        _, ok = f.advance(w.base + mu[0] * f.scale)
+        _, ok = f.advance(w.base + mu[0, :, :20] * f.scale)
         history.append(
             torch.stack(
                 [
@@ -119,13 +120,18 @@ if __name__ == "__main__":
     p.add_argument("--runs", nargs="+", required=True)
     p.add_argument("--updates", type=int, default=64)
     args = p.parse_args()
-    f = Field(768)
+    f = Field(768, rows=288)
     for name in args.runs:
         folder = ROOT / name
         path = folder / (
             f"actor-{args.updates:04d}.pt" if args.updates else "initial.pt"
         )
-        model = decode(torch.load(path, map_location="cpu", weights_only=True))
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        if "tags" in state:
+            model = One()
+            model.load_state_dict(state)
+        else:
+            model = decode(state)
         model.cuda().eval()
         summary, data = evaluate(f, model)
         torch.save(data, folder / f"probe-{args.updates}.pt")

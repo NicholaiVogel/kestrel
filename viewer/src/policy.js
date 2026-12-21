@@ -66,14 +66,21 @@ export function cpuActor(meta, weights) {
     gh = vec(192),
     out = vec(128);
   return function infer(obs, mem) {
-    for (let i = 0; i < 295; i++)
-      x[i] = Math.max(-10, Math.min(10, (obs[i] - w.mean[i]) / w.std[i]));
-    linear("pose", x, tok, 4);
-    intent.set(x.subarray(152, 184));
-    intent.set(x.subarray(282), 32);
-    linear("intent", intent, tok.subarray(128));
-    linear("joints", x.subarray(184), tok.subarray(160));
-    linear("body", x.subarray(264), tok.subarray(192));
+    if (meta.one) {
+      linear("pose", obs, tok, 4);
+      linear("intent", obs.subarray(97), tok.subarray(128));
+      linear("joints", obs, tok.subarray(160));
+      linear("body", obs.subarray(80), tok.subarray(192));
+    } else {
+      for (let i = 0; i < 295; i++)
+        x[i] = Math.max(-10, Math.min(10, (obs[i] - w.mean[i]) / w.std[i]));
+      linear("pose", x, tok, 4);
+      intent.set(x.subarray(152, 184));
+      intent.set(x.subarray(282), 32);
+      linear("intent", intent, tok.subarray(128));
+      linear("joints", x.subarray(184), tok.subarray(160));
+      linear("body", x.subarray(264), tok.subarray(192));
+    }
     for (let i = 0; i < 224; i++) tok[i] += w.tags[i];
     for (let r = 0; r < 3; r++) {
       linear("block.qkv", norm("block.pre", tok, u), qkv, 7);

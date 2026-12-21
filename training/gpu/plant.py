@@ -13,29 +13,50 @@ def it(x):
 
 
 class Plant:
-    def __init__(self, n, factory=model):
+    def __init__(self, n, factory=model, rows=192):
         self.n = n
         self.gravity = ft([0.0, 0.0, 9.81])
         cpu, self.m = factory()
         self.cpu = cpu
-        assert self.m.opt.cone == 1 and np.array_equal(
-            cpu.actuator_trnid, m.actuator_trnid
-        )
-        self.d = d0 = mw.make_data(cpu, nworld=n, nconmax=32, njmax=192)
+        assert self.m.opt.cone == 1
+        # Keep the original channel numbering even when an entire subtree is absent.
+        ports = np.array([m.actuator(cpu.actuator(i).name).id for i in range(cpu.nu)])
+        self.present = ft(np.isin(np.arange(20), ports))
+        self.ports = it(ports)
+        qmap = np.zeros(20, dtype=int)
+        vmap = qmap.copy()
+        joint = cpu.actuator_trnid[:, 0]
+        qmap[ports] = cpu.jnt_qposadr[joint]
+        vmap[ports] = cpu.jnt_dofadr[joint]
+        assert cpu.nu == 14 or (np.array_equal(qmap, qa) and np.array_equal(vmap, va))
+        qidx = []
+        vidx = []
+        for i in range(cpu.njnt):
+            original = m.joint(cpu.joint(i).name).id
+            for src, dst in [(m.jnt_qposadr, qidx), (m.jnt_dofadr, vidx)]:
+                end = (
+                    src[original + 1]
+                    if original + 1 < m.njnt
+                    else (m.nq if dst is qidx else m.nv)
+                )
+                dst.extend(range(src[original], end))
+        self.vidx = it(vidx)
+        self.qidx = it(qidx)
+        self.d = d0 = mw.make_data(cpu, nworld=n, nconmax=32, njmax=rows)
         self.pos, self.vel, self.xpos, self.xquat = [
             wp.to_torch(v) for v in (d0.qpos, d0.qvel, d0.xpos, d0.xquat)
         ]
-        self.qid = it(qa)
-        self.vid = it(va)
+        self.qid = it(qmap)
+        self.vid = it(vmap)
         self.j = it(phys)
         self.vj = it(V)
         self.axis = axis.cuda()
         self.base = ft(base)
         self.low = ft((base - width).astype("f"))
         self.high = ft((base + width).astype("f"))
-        joint = cpu.actuator_trnid[:, 0]
-        limit = cpu.jnt_limited[joint].astype(bool)
-        lo, hi = cpu.jnt_range[joint].T
+        joint = m.actuator_trnid[:, 0]
+        limit = m.jnt_limited[joint].astype(bool)
+        lo, hi = m.jnt_range[joint].T
         self.lo = torch.maximum(self.low, ft(np.where(limit, lo, -np.inf)))
         self.hi = torch.minimum(self.high, ft(np.where(limit, hi, np.inf)))
         self.key = it(np.array(ids)[idx])
@@ -44,8 +65,8 @@ class Plant:
         self.weights = weights.cuda()
         self.score = ft(a["score"])
         self.clock = phase.cuda()
-        self.bankq = ft(np.vstack([q0, start_q]))
-        self.bankv = ft(np.vstack([np.zeros(46), start_v]))
+        self.bankq = ft(np.vstack([q0, start_q])[:, qidx])
+        self.bankv = ft(np.vstack([np.zeros(46), start_v])[:, vidx])
         self.valid = it(valid)
         self.i = torch.zeros(n, dtype=torch.long, device="cuda")
         self.zero = torch.zeros((n, 1), device="cuda")
@@ -65,17 +86,24 @@ class Plant:
         self.availability.fill_(1.0)
         imu = alloc("imu", (n, 22))
         sole = alloc("sole", (n, 24))
-        flags = alloc("flags", (n, 6))
+        flags = alloc("contacts", (n, 8))
+        self.flags = self.contacts[:, :6]
         counter = alloc("counter", n, wp.int32)
         over = alloc("over", n, wp.int32)
         pmap = np.full(cpu.ngeom, -1, dtype=np.int32)
         # World geometry inserted for terrain can shift every robot geom ID.
-        pmap[[cpu.geom(m.geom(k).name).id for k in pads]] = np.arange(4)
-        qi, vi, b, pad = [
+        for i, k in enumerate(pads):
+            g = mj.mj_name2id(cpu, mj.mjtObj.mjOBJ_GEOM, m.geom(k).name)
+            if g >= 0:
+                pmap[g] = i
+        for name in ["Rarm_lower-hull", "Larm_lower-hull"]:
+            pmap[cpu.geom(name).id] = -2
+        pmap[cpu.geom("root-hull").id] = -3
+        qi, vi, b, pad, channels = [
             wp.array(np.asarray(t, dtype=np.int32), dtype=wp.int32)
-            for t in (qa, va, cpu.geom_bodyid, pmap)
+            for t in (qmap, vmap, cpu.geom_bodyid, pmap, ports)
         ]
-        self.arr.extend((qi, vi, b, pad))
+        self.arr.extend((qi, vi, b, pad, channels))
         c = d0.contact
         mask = alloc("mask", n, wp.bool)
 
@@ -83,7 +111,18 @@ class Plant:
             wp.launch(
                 drives,
                 n,
-                inputs=[d0.qpos, d0.qvel, qi, vi, cmd, f, temp, availability, d0.ctrl],
+                inputs=[
+                    d0.qpos,
+                    d0.qvel,
+                    qi,
+                    vi,
+                    channels,
+                    cmd,
+                    f,
+                    temp,
+                    availability,
+                    d0.ctrl,
+                ],
             )
             mw.step(self.m, d0)
             wp.launch(
@@ -156,7 +195,7 @@ class Plant:
         self.filtered.copy_(torch.where(col, self.cmd, self.filtered))
         self.counter.masked_fill_(mask, 0)
         self.availability.masked_fill_(col, 1.0)
-        for val in (self.temp, self.imu, self.sole, self.flags):
+        for val in (self.temp, self.imu, self.sole, self.contacts):
             val.masked_fill_(col, 0.0)
         self.imu[:, :4].copy_(torch.where(col, self.pos[:, 3:7], self.imu[:, :4]))
         self.imu[:, 9].masked_fill_(mask, 9.81)
@@ -182,7 +221,7 @@ class Plant:
         )
 
     def tick(self, action):
-        self.flags.zero_()
+        self.contacts.zero_()
         self.cmd.add_((action.clamp(self.lo, self.hi) - self.cmd).clamp(-0.142, 0.142))
         for _ in range(20):
             wp.capture_launch(self.step_graph)

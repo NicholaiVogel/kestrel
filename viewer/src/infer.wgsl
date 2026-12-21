@@ -2,6 +2,7 @@
 @group(0) @binding(0) var<storage,read> w:array<f32>;
 @group(0) @binding(1) var<storage,read> inputData:array<f32>;
 @group(0) @binding(2) var<storage,read_write> result:array<f32>;
+const command=IS_COMMAND;
 var<workgroup> x:array<f32,295>;
 var<workgroup> tok:array<f32,224>;
 var<workgroup> z:array<f32,224>;
@@ -24,13 +25,14 @@ fn normalizeRow(i:u32,a:u32,b:u32){
 }
 @compute @workgroup_size(128)
 fn main(@builtin(local_invocation_index) id:u32){
- for(var i=id;i<295u;i+=128u){x[i]=clamp((inputData[i]-w[$mean+i])/w[$std+i],-10.0,10.0);}
+ for(var i=id;i<INPUT_SIZE;i+=128u){if(command){x[i]=inputData[i];}else{x[i]=clamp((inputData[i]-w[$mean+i])/w[$std+i],-10.0,10.0);}}
  workgroupBarrier();
  for(var i=id;i<224u;i+=128u){
   let t=i/32u;let j=i%32u;var size=38u;var a=$pose_weight;var b=$pose_bias;var ptr=t*38u;
   if(t==4u){size=45u;a=$intent_weight;b=$intent_bias;ptr=152u;}
   if(t==5u){size=80u;a=$joints_weight;b=$joints_bias;ptr=184u;}
   if(t==6u){size=18u;a=$body_weight;b=$body_bias;ptr=264u;}
+  if(command){size=20u;ptr=t*20u;if(t==4u){size=3u;ptr=97u;}if(t==5u){size=80u;ptr=0u;}if(t==6u){size=17u;ptr=80u;}}
   var v=w[b+j];for(var k=0u;k<size;k++){let at=select(ptr+k,250u+k,t==4u && k>=32u);v+=w[a+j*size+k]*x[at];}tok[i]=v+w[$tags+i];
  }
  workgroupBarrier();
@@ -55,11 +57,11 @@ fn main(@builtin(local_invocation_index) id:u32){
  for(var i=id;i<224u;i+=128u){normalizeRow(i,$norm_weight,$norm_bias);}workgroupBarrier();
  for(var i=id;i<192u;i+=128u){var v=w[$gru_bias_ih+i];var h=w[$gru_bias_hh+i];
   for(var k=0u;k<224u;k++){v+=z[k]*w[$gru_weight_ih+i*224u+k];}
-  for(var k=0u;k<64u;k++){h+=inputData[295u+k]*w[$gru_weight_hh+i*64u+k];}
+  for(var k=0u;k<64u;k++){h+=inputData[INPUT_SIZE+k]*w[$gru_weight_hh+i*64u+k];}
   gates[i]=v;gates[192u+i]=h;
  }
  workgroupBarrier();
- if(id<64u){let r=sig(gates[id]+gates[192u+id]);let u=sig(gates[64u+id]+gates[256u+id]);let n=tanh(gates[128u+id]+r*gates[320u+id]);mem[id]=n+u*(inputData[295u+id]-n);result[20u+id]=mem[id];}
+ if(id<64u){let r=sig(gates[id]+gates[192u+id]);let u=sig(gates[64u+id]+gates[256u+id]);let n=tanh(gates[128u+id]+r*gates[320u+id]);mem[id]=n+u*(inputData[INPUT_SIZE+id]-n);result[20u+id]=mem[id];}
  workgroupBarrier();
  var v=w[$readout_0_bias+id];for(var k=0u;k<64u;k++){v+=mem[k]*w[$readout_0_weight+id*64u+k];}hidden[id]=v*sig(v);
  workgroupBarrier();

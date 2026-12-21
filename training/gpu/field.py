@@ -11,14 +11,27 @@ from plant import Plant, ft, mj, mw, q0, wp
 XML = Path(__file__).resolve().parents[2] / "simulation/Inertial.xml"
 
 
-def ground_model(n):
+def ground_model(n, missing=None):
     blocks = "".join(
         f'<geom name="ridge{i}" type="box" size=".016 .065 .005" pos="0 0 -1" contype="1" conaffinity="2" friction=".83 .004 .0001" solref=".005 1" solimp=".96 .995 .001"/>'
         for i in range(3)
     )
-    cpu = mj.MjModel.from_xml_string(
-        XML.read_text().replace("</worldbody>", blocks + "</worldbody>")
-    )
+    xml = XML.read_text().replace("</worldbody>", blocks + "</worldbody>")
+    if missing:
+        import xml.etree.ElementTree as ET
+
+        assert missing in ("R", "L")
+        tree = ET.fromstring(xml)
+        root = tree.find("worldbody/body")
+        prefix = missing + "leg_"
+        root.remove(root.find(f"body[@name='{prefix}bridge']"))
+        for section in ["actuator", "equality"]:
+            parent = tree.find(section)
+            for e in list(parent):
+                if any(prefix in v for v in e.attrib.values()):
+                    parent.remove(e)
+        xml = ET.tostring(tree, encoding="unicode")
+    cpu = mj.MjModel.from_xml_string(xml)
     assert cpu.geom("floor").id == 0 and cpu.geom("ridge2").id == 3
     model = mw.put_model(cpu)
     model.geom_friction = wp.array(
@@ -27,12 +40,12 @@ def ground_model(n):
     return cpu, model
 
 
-def starts(cpu):
+def starts(cpu, rest=q0):
     # Rotate the same closed-linkage rest pose, place each collision hull just above ground.
     data = mj.MjData(cpu)
-    rows = [q0.copy()]
+    rows = [rest.copy()]
     for axis, sign in [(2, 1), (2, -1), (1, 1), (1, -1)]:
-        q = q0.copy()
+        q = rest.copy()
         q[3:7] = 0
         q[3] = math.sqrt(0.5)
         q[3 + axis] = sign * math.sqrt(0.5)
@@ -49,11 +62,11 @@ def starts(cpu):
 
 
 class Field:
-    def __init__(self, n):
+    def __init__(self, n, missing=None, rows=192):
         self.n = n
-        w = self.w = Plant(n, lambda: ground_model(n))
-        w.bankq = ft(starts(w.cpu))
-        w.bankv = ft(np.zeros((5, 46)))
+        w = self.w = Plant(n, lambda: ground_model(n, missing), rows)
+        w.bankq = ft(starts(w.cpu, w.bankq[0].cpu().numpy()))
+        w.bankv = ft(np.zeros((5, w.cpu.nv)))
         self.scale = (w.high - w.low) * 0.5
         self.cmd = ft(np.zeros((n, 3)))
         self.orientation = wp.to_torch(w.d.geom_xquat)
@@ -62,6 +75,7 @@ class Field:
         self.pads = [
             w.cpu.geom(side + "_" + part).id
             for side in "RL"
+            if side != missing
             for part in ["heel", "toe"]
         ]
         self.external = wp.to_torch(w.d.xfrc_applied)
@@ -116,6 +130,8 @@ class Field:
             ),
             1,
         )
+        if len(self.pads) != 4:
+            j *= w.present.repeat(4)
         return observe(j, w.imu[:, :4], w.imu[:, 4:10], w.sole[:, :8], self.cmd)
 
     def state(self, obs):

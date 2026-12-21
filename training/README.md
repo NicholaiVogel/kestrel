@@ -1,4 +1,8 @@
-# Train Sense
+# Train Kestrel
+
+One 10: `python training/train.py one --one-slice` after the setup and motion bank below. Omit `--one-slice` to train through 225M accepted transitions. [How the single policy works](COMMAND10.md).
+
+## Earlier experiments
 
 For clip-free driving, steering and target tests, see [Command 06](COMMAND06.md). For randomized commands, changing traction and pushes, see [Storm 07](COMMAND07.md). For end-to-end recurrent updates, adversarial scenario selection and directional search, see [Omni 08](COMMAND08.md). For power loss, partial torque and matched controls, see [Fuse 09](COMMAND09.md).
 

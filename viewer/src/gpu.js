@@ -2,7 +2,7 @@ import shader from "./infer.wgsl?raw";
 import commandShader from "./drive.wgsl?raw";
 export async function createGpu(meta) {
   const obsSize = meta.drive ? (meta.course ? 101 : 100) : 295,
-    outSize = meta.drive ? 116 : 84,
+    outSize = meta.drive && !meta.one ? 116 : 84,
     inputSize = obsSize + outSize - 20;
   const adapter = await navigator.gpu?.requestAdapter({
     powerPreference: "high-performance",
@@ -28,13 +28,17 @@ export async function createGpu(meta) {
       for (const field of ["weight", "bias"]) map[`storm_${k}_${field}`] ??= 0;
     map.intent_weight ??= 0;
     map.mix_weight ??= 0;
+    if (meta.one) {
+      map.mean = 0;
+      map.std = 0;
+    }
     map.adapter ??= 0;
     map.sense ??= 0;
     map.head_weight ??= 0;
     map.turn_weight ??= 0;
   }
   const code = (
-    meta.drive
+    meta.drive && !meta.one
       ? commandShader
           .replace("OMNI_ENABLED", String(!!meta.omni))
           .replace("FUSE_ENABLED", String(!!meta.offsets.sense))
@@ -43,6 +47,8 @@ export async function createGpu(meta) {
           .replaceAll("OBS_LEN", obsSize + "u")
           .replaceAll("YAW_RATE", String(meta.yawRate || 1.0) + "f")
       : shader
+          .replace("IS_COMMAND", String(!!meta.one))
+          .replaceAll("INPUT_SIZE", obsSize + "u")
   ).replace(/\$(\w+)/g, (_, name) => {
     if (!(name in map)) throw Error(name);
     return map[name] + "u";

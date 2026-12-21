@@ -16,9 +16,23 @@ STAGES = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=STAGES)
+    parser.add_argument("stage", choices=["one", *STAGES])
     parser.add_argument("--one-slice", action="store_true")
     args = parser.parse_args()
+    if args.stage == "one":
+        # Stage and rehearse the same network, then resume physical batches.
+        def run(*argv):
+            subprocess.run([sys.executable, *argv], cwd=ROOT, check=True)
+
+        run("gpu/one_bank.py", "2400")
+        run(
+            "gpu/one_train.py",
+            "--worlds",
+            "3072",
+            "--slice",
+            "8" if args.one_slice else "1000",
+        )
+        return
     name, command = STAGES[args.stage]
     file = ROOT / "runs" / name / "status.json"
 

@@ -4,13 +4,17 @@ import { readPad } from "./pad.js";
 
 const drive = new URLSearchParams(location.search).get("drive") === "1";
 import { codes, keys, padAxes } from "./storm.js";
+const one = drive && new URLSearchParams(location.search).get("model") === "10";
 const fuse =
   drive && new URLSearchParams(location.search).get("model") === "09";
 const omni =
-  fuse || (drive && new URLSearchParams(location.search).get("model") === "08");
+  one ||
+  fuse ||
+  (drive && new URLSearchParams(location.search).get("model") === "08");
 const storm =
   omni || (drive && new URLSearchParams(location.search).get("model") === "07");
 const bindings = storm ? codes : ["KeyW", "KeyA", "KeyD"];
+let sprint = false;
 const held = new Set();
 let pad = "idle",
   goal = null,
@@ -27,7 +31,14 @@ function setGoal(point) {
 }
 function input() {
   if (storm) {
-    if (held.size) return keys(held);
+    if (held.size) {
+      const command = keys(held);
+      if (one && sprint) {
+        command.velocity *= 2.2;
+        command.side *= 2.2;
+      }
+      return command;
+    }
     if (pad !== "idle") return pad;
     const presets = {
       go: ["W"],
@@ -223,6 +234,12 @@ function disturb(value) {
   send("disturb", { value: { ...value, impulse: state.impulse } });
 }
 function throttle(code, on) {
+  if (one && (code === "ShiftLeft" || code === "ShiftRight")) {
+    sprint = on;
+    if (held.size && ready)
+      send("settings", { settings: settings(), speed: state.speed });
+    return;
+  }
   if (!drive || !bindings.includes(code) || held.has(code) === on) return;
   if (on && goal) setGoal(null);
   if (on && storm && state.clip !== "weather") state.clip = "idle";
@@ -331,6 +348,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.code === "Space" && e.target.closest("button")) return;
+  if (one && e.key === "Shift") return throttle(e.code, true);
   if (drive && bindings.includes(e.code)) {
     e.preventDefault();
     throttle(e.code, true);
@@ -395,6 +413,7 @@ function cancelRelease() {
 }
 window.addEventListener("gamepaddisconnected", cancelRelease);
 window.addEventListener("blur", () => {
+  sprint = false;
   cancelRelease();
   updatePad("idle");
   for (const code of held) throttle(code, false);
@@ -405,19 +424,21 @@ async function boot() {
   meta = await r.json();
   if (drive) {
     const version = new URLSearchParams(location.search).get("model");
-    const manifest = fuse
-      ? "fuse"
-      : omni
-        ? "omni"
-        : storm
-          ? new URLSearchParams(location.search).get("step") === "192"
-            ? "storm192"
-            : "storm"
-          : version === "04"
-            ? "arc"
-            : version === "05"
-              ? "course05"
-              : "drive";
+    const manifest = one
+      ? "one"
+      : fuse
+        ? "fuse"
+        : omni
+          ? "omni"
+          : storm
+            ? new URLSearchParams(location.search).get("step") === "192"
+              ? "storm192"
+              : "storm"
+            : version === "04"
+              ? "arc"
+              : version === "05"
+                ? "course05"
+                : "drive";
     const asset = await fetch(base + `drive/${manifest}.json`, {
       cache: "no-store",
     });

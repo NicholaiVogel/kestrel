@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync as read } from "node:fs";
 import { createHash } from "node:crypto";
+import { cpuActor } from "../src/policy.js";
 import { commandActor } from "../src/drive.js";
 for (const [manifest, vectors] of [
+  ["one", "one-vectors"],
   ["drive", "vectors"],
   ["arc", "arc-vectors"],
   ["course05", "course05-vectors"],
@@ -20,14 +22,14 @@ for (const [manifest, vectors] of [
       meta.asset,
       `command-${createHash("sha256").update(b).digest("hex").slice(0, 12)}.bin`,
     );
-    const infer = commandActor(
+    const infer = (meta.one ? cpuActor : commandActor)(
       meta,
       new Float32Array(b.buffer, b.byteOffset, b.length / 4),
     );
-    let h = new Float32Array(96);
+    let h = new Float32Array(meta.one ? 64 : 96);
     for (const [inp, ref] of JSON.parse(read(`public/drive/${vectors}.json`))) {
       const y = infer(Float32Array.from(inp), h);
-      assert.equal(y.length, 116);
+      assert.equal(y.length, meta.one ? 84 : 116);
       assert.ok(Math.max(...y.map((v, i) => Math.abs(v - ref[i]))) < 1e-5);
       h = y.slice(20);
     }

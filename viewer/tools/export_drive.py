@@ -11,6 +11,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "training/gpu"))
+from one import One
 from arc_net import Arc
 from course import Course, unpack, RATE as COURSE_RATE
 from storm import Storm, restore
@@ -23,20 +24,34 @@ from transitions import Transition
 @torch.no_grad()
 def export(path, folder, landing=None, early=False):
     data = torch.load(path, map_location="cpu", weights_only=True)
+    one = "tags" in data
     model = (
-        load_compass(data)
+        One()
+        if one
+        else load_compass(data)
         if "adapter" in data
         else restore(data)
         if "parent.head.weight" in data
         else unpack(data)
     )
-    assert isinstance(model, (Transition, Arc, Course, Storm, Compass))
-    multi = isinstance(model, (Storm, Compass))
+    if one:
+        assert not early and not landing
+        model.load_state_dict(data)
+    assert isinstance(model, (Transition, Arc, Course, Storm, Compass, One))
+    multi = isinstance(model, (Storm, Compass, One))
     folder.mkdir(exist_ok=True, parents=True)
     arrays = []
     offsets = {}
     start = 0
     for key, tensor in model.state_dict().items():
+        if one:
+            key = (
+                key.removesuffix("_l0")
+                .replace("limb.", "pose.")
+                .replace("readout.2.", "out.")
+            )
+            if key.startswith("out."):
+                tensor = tensor[:20]
         if isinstance(model, Storm):
             key = (
                 key[7:] if key.startswith("parent.") else key.replace("head.", "storm.")
@@ -58,12 +73,17 @@ def export(path, folder, landing=None, early=False):
     offsets["neutral"] = [start, 20]
     offsets["scale"] = [start + 20, 20]
     arrays.extend((neutral, scale))
+    if one:
+        offsets["offset"] = offsets.pop("neutral")
+        for key, array in [("high", neutral + scale), ("low", neutral - scale)]:
+            offsets[key] = [sum(map(len, arrays)), len(array)]
+            arrays.append(array)
     raw = np.concatenate(arrays).tobytes()
     digest = hashlib.sha256(raw).hexdigest()
     name = "command-" + digest[:12] + ".bin"
     (folder / name).write_bytes(raw)
     info = dict(
-        weights=start + 40,
+        weights=len(raw) // 4,
         offsets=offsets,
         asset=name,
         drive=True,
@@ -79,6 +99,9 @@ def export(path, folder, landing=None, early=False):
     if isinstance(model, Compass):
         info.update(yawRate=0.4, course=True, omni=True)
         variant = "fuse" if "sense" in data else "omni"
+    if one:
+        variant = "one"
+        info.update(one=True, omni=True, yawRate=0.42)
     if early:
         assert isinstance(model, Storm) and not landing
     if landing:
@@ -96,7 +119,7 @@ def export(path, folder, landing=None, early=False):
         json.dumps(info, indent=2) + "\n"
     )
     gen = torch.Generator().manual_seed(3167)
-    h = torch.zeros(1, 1, 96)
+    h = torch.zeros(1, 1, 64 if one else 96)
     vectors = []
     for i in range(27 if multi else 12):
         x = torch.randn(1, 1, 100, generator=gen)
@@ -111,7 +134,10 @@ def export(path, folder, landing=None, early=False):
                 [[-0.65, 0.0, 1.0][i // 9], 0.6 * ((i // 3) % 3 - 1), 0.4 * (i % 3 - 1)]
             )
             x = torch.cat((x, torch.randn(1, 1, 1, generator=gen) * 0.4), -1)
+        if one:
+            x = x[:, :, :100]
         y, h = model(x, h)
+        y = y[:, :, :20]
         expected = np.r_[neutral + scale * y[0, 0].numpy().clip(-1, 1), h[0, 0].numpy()]
         vectors.append([x.flatten().tolist(), expected.tolist()])
     (folder / (variant + "-vectors.json" if multi else "vectors.json")).write_text(

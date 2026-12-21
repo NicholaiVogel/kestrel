@@ -12,6 +12,7 @@ def drives(
     v: wp.array2d[float],
     qi: wp.array[int],
     vi: wp.array[int],
+    channels: wp.array[int],
     command: wp.array2d[float],
     filtered: wp.array2d[float],
     temp: wp.array2d[float],
@@ -20,7 +21,8 @@ def drives(
 ):
     w = wp.tid()
     bus = float(0.0)
-    for j in range(20):
+    for slot in range(ctrl.shape[1]):
+        j = channels[slot]
         f = filtered[w, j] + 0.095 * (command[w, j] - filtered[w, j])
         filtered[w, j] = f
         rate = v[w, vi[j]]
@@ -34,12 +36,13 @@ def drives(
         )
         cap *= availability[w, j]
         tau = wp.clamp(demand, -cap, cap)
-        ctrl[w, j] = tau
+        ctrl[w, slot] = tau
         bus += wp.abs(tau * rate) + 2.5 * tau * tau / 0.0196
     scale = wp.min(1.0, 16.0 / wp.max(bus, 1.0e-9))
-    for j in range(20):
-        actual = ctrl[w, j] * scale
-        ctrl[w, j] = actual
+    for slot in range(ctrl.shape[1]):
+        j = channels[slot]
+        actual = ctrl[w, slot] * scale
+        ctrl[w, slot] = actual
         temp[w, j] += 0.001 * (actual * actual / 0.0196 - temp[w, j]) / 35.0
 
 
@@ -73,6 +76,10 @@ def taps(
     p = pads[g]
     if p < 0:
         wp.atomic_add(flags, w, 1, 1.0)
+        if p == -2:
+            wp.atomic_add(flags, w, 6, 1.0)
+        if p == -3:
+            wp.atomic_add(flags, w, 7, 1.0)
         return
     k = adr[j, 0]
     if k < 0 or k >= force.shape[1]:

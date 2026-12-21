@@ -24,8 +24,9 @@ const TOOLS = [
   ['ball', 'Ball', 'Tap the robot to throw a ball from the camera'],
 ];
 const drivingMode = new URLSearchParams(location.search).get('drive') === '1';
+const oneMode=drivingMode&&new URLSearchParams(location.search).get('model')==='10';
 const fuseMode=drivingMode&&new URLSearchParams(location.search).get('model')==='09';
-const omniMode=fuseMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='08');
+const omniMode=oneMode||fuseMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='08');
 const stormMode=omniMode||(drivingMode&&new URLSearchParams(location.search).get('model')==='07');
 import { channels } from './outage.js';
 const KEYS = [
@@ -697,11 +698,11 @@ export function createUI(onAction = () => {}) {
       }
     }
     if(stormMode) {
-      q('#h-policy').textContent = fuseMode ? 'Fuse 09' : omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
+      q('#h-policy').textContent = oneMode ? 'One 10 · training' : fuseMode ? 'Fuse 09' : omniMode ? 'Omni 08' : new URLSearchParams(location.search).get('step') === '192' ? 'Storm 07 · 192' : 'Storm 07 · 320';
       const c=s.trial||s.request||{velocity:0,side:0,turn:0};
       q('#h-policy + .sec-meta').textContent=`${Math.round(1000*c.velocity)} / ${Math.round(1000*c.side)} mm/s · ${c.turn.toFixed(2)} rad/s`;
       q('label[for="k-clip"]').textContent='Requested motion · experimental';
-      if(s.tool==='orbit'&&!s.goal) toolHint.textContent=s.braking?'Braking · finishing step':s.trial?`${c.attack!==undefined?`Hunt ${c.attack}`:'Stress'} · μ ${(c.friction??s.friction).toFixed(2)} · ${Math.hypot(c.fx||0,c.wind??s.wind).toFixed(2)} N · ${s.clip==='weather'?'manual':'move to override'}`:'W/S forward/back · A/D strafe · Q/E turn';
+      if(s.tool==='orbit'&&!s.goal) toolHint.textContent=s.braking?'Braking · finishing step':s.trial?`${c.attack!==undefined?`Hunt ${c.attack}`:'Stress'} · μ ${(c.friction??s.friction).toFixed(2)} · ${Math.hypot(c.fx||0,c.wind??s.wind).toFixed(2)} N · ${s.clip==='weather'?'manual':'move to override'}`:oneMode?'WASD move · Q/E turn · Shift sprint request':'W/S forward/back · A/D strafe · Q/E turn';
     }
     // policy
     if (changed('checkpoints', s.checkpoints || [])) {
